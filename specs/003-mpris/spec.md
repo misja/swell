@@ -133,7 +133,10 @@ the session bus.
 
 - Volume through MPRIS. The lock screen does not offer it, and the volume
   keys stay the phone's.
-- Seeking on the lock screen (#74); Now Playing seeks since #73.
+- Seek, shuffle and repeat over MPRIS. The lock screen does not offer them:
+  Sailfish.Media `MprisManagerControls.qml` and `MprisControls.qml` use only
+  play, pause, next, previous and the metadata (checked on Sailfish OS
+  5.2.0.22, 2026-11-28, #74). Now Playing seeks since #73.
 - Publishing more than one player, a player per BluOS device, and track
   lists.
 - A C++ MPRIS implementation (libambermpris is not an allowed library).
