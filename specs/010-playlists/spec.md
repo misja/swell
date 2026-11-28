@@ -109,7 +109,9 @@ to delete a saved playlist again.
   its own (#76).
 - Renaming or editing a playlist: the player offers neither.
 - Saving to another service (`/AddToPlaylistOptions?saveQueue=1`).
-- Spotify: its queue is not the player's queue (Spotify Connect).
+- Spotify (the maintainer, 2026-11-29): a separate case, not part of this
+  feature. Its queue is not the player's queue (Spotify Connect); what Save
+  does while Spotify plays is neither designed nor measured here.
 
 ## Acceptance criteria
 
