@@ -13,9 +13,9 @@
 
 namespace BluOS {
 
-// The most placeholder rows Swell makes from a length a player announces:
+// The most placeholder rows this library makes from a length a player announces:
 // a queue's length, or the counts of a library list's letters together.
-// Swell's own bound against a wrong or hostile number, not a limit of the API
+// This library's own bound against a wrong or hostile number, not a limit of the API
 // or of a player. Announced rows beyond it are not made; rows a reply
 // actually brings are kept.
 constexpr int MaxListLength = 100000;
@@ -64,7 +64,7 @@ struct Status {
 
 // /SyncStatus (section 2.2). The API names group members master and slave
 // (and zoneMaster, zoneSlave for fixed groups) in its XML and requests;
-// Swell's own names are primary and secondary.
+// This library's names are primary and secondary.
 struct SyncStatus {
     bool ok = false;
     QString error;

@@ -21,9 +21,6 @@ class QmlBrowseModel : public BluOS::BrowseModel
 
 public:
     explicit QmlBrowseModel(QObject *parent = nullptr);
-    // The context-menu types the pages offer (API v1.7 §7.1, plus the
-    // observed add-shuffle and preset); the model passes on all of them.
-    static bool offered(const QString &type);
     // An action that starts playback (add-now, addAll-now, add-shuffle)
     // rather than adding to the queue or changing a favourite.
     Q_INVOKABLE bool startsPlayback(const QString &type) const;
@@ -35,6 +32,11 @@ public:
 
     QVariantList qmlLetters() const;
     QVariantList qmlMoreLinks() const;
+
+private:
+    // The context-menu types the pages offer (API v1.7 §7.1, plus the
+    // observed add-shuffle and preset); the library passes on all of them.
+    static bool offered(const QString &type);
 
 signals:
     // moc in Qt 5.6 needs a NOTIFY signal of this class (evidence.md).

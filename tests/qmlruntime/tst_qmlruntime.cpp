@@ -378,8 +378,6 @@ void TstQmlRuntime::whatBrowsePageAsks()
         QVERIFY2(m.changesFavourites(QLatin1String(type)), type);
     for (const char *type : { "add-now", "add-last", "preset", "favourite", "favourites-add" })
         QVERIFY2(!m.changesFavourites(QLatin1String(type)), type);
-    QVERIFY(!Swell::QmlBrowseModel::offered(QStringLiteral("delete")));
-    QVERIFY(Swell::QmlBrowseModel::offered(QStringLiteral("preset")));
 }
 
 void TstQmlRuntime::parentActionsArePassedOn()

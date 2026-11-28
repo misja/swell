@@ -72,11 +72,11 @@ public:
     // The player moved the entry at from to to (/Move, section 5.3): move the
     // row, keep the rest.
     void moveEntry(int from, int to);
-    // While Swell's own delete settles, a pid change is not a new queue.
+    // While this client's own delete settles, a pid change is not a new queue.
     void setHoldPid(bool hold);
-    // Swell's own delete gave the queue this id; the rows already match.
+    // This client's own delete gave the queue this id; the rows already match.
     void adopt(const QString &pid);
-    // The current id, or one this queue had before Swell's own deletes.
+    // The current id, or one this queue had before this client's own deletes.
     bool knowsPid(const QString &pid) const { return pid == m_pid || m_lineage.contains(pid); }
 
     // From the client's status poll.
@@ -114,7 +114,7 @@ private:
     QVector<Row> m_rows;
     QString m_pid;
     QString m_reloadPid;     // the status id when the running reload started
-    QStringList m_lineage;   // earlier ids, changed only by Swell's own deletes
+    QStringList m_lineage;   // earlier ids, changed only by this client's own deletes
     bool m_holdPid = false;
     int m_current = -1;
     bool m_streaming = false;

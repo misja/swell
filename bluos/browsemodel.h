@@ -60,7 +60,7 @@ public:
         PlayUrlRole,
         AutoplayUrlRole,
         DurationRole,
-        ActionsRole,     // QList<BrowseAction>, known types only
+        ActionsRole,     // QList<BrowseAction>, every action as the player sends it
         SectionRole,
         LoadedRole,
         FavouritesRole,
@@ -167,7 +167,6 @@ private:
     void readFirst(const QString &key);
     int segmentOf(int row, int *offset) const;
     int firstRow(int segment) const;
-    static QList<BrowseAction> actionsOf(const BrowseItem &item);
 
     QPointer<Client> m_client;
     QString m_key;
