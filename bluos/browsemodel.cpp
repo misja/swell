@@ -85,6 +85,14 @@ void BrowseModel::setRoot(bool root)
     emit keyChanged();
 }
 
+void BrowseModel::setListFavourites(bool on)
+{
+    if (m_listFavourites == on)
+        return;
+    m_listFavourites = on;
+    emit keyChanged();
+}
+
 int BrowseModel::rowCount(const QModelIndex &parent) const
 {
     if (parent.isValid())
@@ -317,7 +325,7 @@ void BrowseModel::onFirst(const Browse &reply)
     if (m_root && reply.ok)
         findFavourites();
     const QString bySection = QStringLiteral("LocalMusic:bySection:");
-    if (m_sectioned && m_favouritesKey.isEmpty() && m_key.startsWith(bySection)) {
+    if (m_listFavourites && m_sectioned && m_favouritesKey.isEmpty() && m_key.startsWith(bySection)) {
         const int slash = m_key.indexOf(QLatin1Char('/'), bySection.size());
         const QString kind = slash > bySection.size() ? m_key.mid(bySection.size(), slash - bySection.size()) : QString();
         // Agreed for Albums (a cover grid) and Artists (rows) only.

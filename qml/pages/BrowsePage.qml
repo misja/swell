@@ -101,6 +101,8 @@ Page {
         key: page.key
         query: page.query
         root: page.root
+        // A letter list of albums or artists offers the library's favourites.
+        listFavourites: true
         expandFirst: page.expandFirst
         Component.onCompleted: load()
         onReadyChanged: page._show()
