@@ -52,8 +52,14 @@ to delete a saved playlist again.
 - **Swell today:**
   - Music already shows a playlist with play, shuffle and add, from the
     inline menu (`bluos/client.cpp:247`, `bluos/xml.cpp:233-242`).
-  - `BrowseModel::knownAction` (`bluos/browsemodel.cpp:36-46`) drops
-    `delete`, so no Delete is offered.
+  - Since #88 the library passes on every action; `QmlBrowseModel::offered`
+    (`src/qmlbrowsemodel.cpp`) leaves `delete` out, so no Delete is offered.
+  - `Client::runAction` (`bluos/client.cpp:218-234`) sends a player's action
+    URL unchanged; a reply without `<error>` is `actionDone(type)`, otherwise
+    `commandFailed`.
+  - `BrowsePage.onActionDone` shows "Added to the queue" for every action
+    that does not start playback; a delete would land there.
+  - No `/Playlists` request or parser exists yet.
   - Presets delete with a remorse (spec 008); the rename dialog follows
     Jolla's `Sailfish/FileManager/RenameDialog.qml` (spec 008 I).
 
@@ -64,28 +70,43 @@ to delete a saved playlist again.
 
 ## Scope
 
-### Saving (Queue page)
+Scope/design review by a separate agent, 2026-11-29: go with changes,
+applied below (handoff, swell-review-76).
 
-- The Queue page's pull-down menu gets "Save as playlist", shown when the
-  queue has entries.
-- It opens a name dialog with the pattern of the preset rename dialog: a
-  header, a name field, accept with the enter key, cancel by swiping back.
-  Only a non-empty trimmed name can be accepted.
-- `Client::saveQueue(name)` sends `/Save?name=<pct>`. `<saved>` → a notice
-  "Saved as <name>"; `<error>`, an HTTP error or no answer →
-  `commandFailed`, shown as the other command failures are.
-- Offline: the menu item is disabled.
-- The queue's `id` change after a save is handled by the existing queue
-  model (re-read as for any id change); to be verified by a test.
+### Library (`bluos/`)
 
-### Deleting (Music)
+- `Client::saveQueue(name)` sends `/Save?name=<pct>` (`encoded(QUrlQuery)`).
+  An empty trimmed name is refused without a request. Success only on a
+  parsed `<saved><entries>N</entries></saved>` → `queueSaved(name)`;
+  `<error>`, an HTTP error or no answer → `commandFailed`.
+- `Client::fetchPlaylistNames()` reads `/Playlists` (API v1.7) and reports
+  the names, for the replace warning. Its parser follows the measured reply
+  (to measure, see Open).
+- Deleting needs nothing new: `runAction` sends the player's `delete` URL.
 
-- `delete` becomes a known action, with the text "Delete", only where the
-  player offers it in an item's inline menu.
-- Choosing it runs a remorse ("Deleting <name>"), as for presets. After the
-  remorse Swell sends the action's URL; `<deleted>` → the list is read
-  again; otherwise `commandFailed`.
-- Cancelling the remorse sends nothing.
+### App (`src/`, `qml/`)
+
+- `QmlBrowseModel::offered` adds `delete`; `BrowsePage._actionText` gives it
+  "Delete".
+- Choosing Delete runs Silica's row remorse (`ListItem.remorseDelete`,
+  Silica `ListItem.qml:65`), as the Queue rows do; Silica brings its own
+  translated text. The closure keeps the player, as `_deletePreset` does.
+  After the remorse the action's URL is sent. `onActionDone` gets a
+  `delete` branch that reads the list again (`browseModel.load()`, as for
+  favourites); a failure shows the usual notice. Cancelling sends nothing.
+- The Queue page's pull-down menu gets "Save as playlist", enabled when the
+  queue has entries, the player is online, and no reordering or removal is
+  in progress.
+- `SavePlaylistDialog.qml` on the pattern of the preset rename dialog
+  (`Dialog`, `DialogHeader`, `TextField`, `EnterKey`): only a non-empty
+  trimmed name can be accepted. When the name equals an existing playlist's
+  (exact, trimmed), a label says that playlist is replaced. The names come
+  from `fetchPlaylistNames` when the dialog opens.
+- `queueSaved` → a notice "Saved as %1".
+- The queue's `id` rises after a save; `QueueModel` reads it again as for
+  any id change. Checked on the device that the list does not jump.
+- Strings in de, nl and en: "Save as playlist", "Name", the replace
+  warning, "Saved as %1", "Delete".
 
 ## End states
 
@@ -100,7 +121,16 @@ to delete a saved playlist again.
 | Delete, remorse runs out | the `delete` URL | list read again, playlist gone |
 | Delete, remorse cancelled | nothing | unchanged |
 | Delete fails | the `delete` URL | failure notice; list unchanged |
-| Last playlist deleted | the `delete` URL | the Playlists row goes when the root is read again |
+| Last playlist deleted | the `delete` URL | the player's answer for the empty `BluOS:` list (to measure); the Music root keeps its Playlists row until Music is opened again |
+| Names cannot be read | `/Playlists` fails | no warning; saving still possible |
+
+## Open (to measure before building)
+
+- `/Playlists` with at least one playlist, including a name with special
+  characters: the parser follows it.
+- The `BluOS:` list once the last playlist is gone.
+- Whether the player matches names ignoring case or spaces. Until measured,
+  the warning uses an exact trimmed match: an open risk.
 
 ## Out of scope
 
