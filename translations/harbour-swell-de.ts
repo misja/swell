@@ -78,7 +78,7 @@
         <location filename="../qml/pages/BrowsePage.qml" line="45"/>
         <location filename="../qml/pages/BrowsePage.qml" line="324"/>
         <source>Shuffle</source>
-        <translation>Durchmischen</translation>
+        <translation>Shuffle</translation>
     </message>
     <message>
         <location filename="../qml/pages/BrowsePage.qml" line="48"/>
