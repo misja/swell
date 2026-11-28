@@ -1,44 +1,45 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
 <TS version="2.1" language="de_DE">
 <context>
     <name>AboutPage</name>
     <message>
-        <location filename="../qml/pages/AboutPage.qml" line="19" />
+        <location filename="../qml/pages/AboutPage.qml" line="19"/>
         <source>About Swell</source>
         <translation>Über Swell</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AboutPage.qml" line="24" />
+        <location filename="../qml/pages/AboutPage.qml" line="24"/>
         <source>Swell %1</source>
         <translation>Swell %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AboutPage.qml" line="32" />
+        <location filename="../qml/pages/AboutPage.qml" line="32"/>
         <source>A Sailfish OS controller for BluOS players.</source>
         <translation>Eine Sailfish-OS-App zur Steuerung von BluOS-Playern.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AboutPage.qml" line="35" />
+        <location filename="../qml/pages/AboutPage.qml" line="35"/>
         <source>Privacy</source>
         <translation>Datenschutz</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AboutPage.qml" line="41" />
+        <location filename="../qml/pages/AboutPage.qml" line="41"/>
         <source>Swell connects only to your players and to the servers their artwork comes from. There is no account, and no data is collected or shared. Only the addresses you add and your last player are stored, on this device.</source>
         <translation>Swell verbindet sich nur mit deinen Playern und mit den Servern, von denen ihre Bilder stammen. Es gibt kein Konto, und es werden keine Daten gesammelt oder weitergegeben. Nur die Adressen, die du hinzufügst, und dein letzter Player werden gespeichert, auf diesem Gerät.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AboutPage.qml" line="44" />
+        <location filename="../qml/pages/AboutPage.qml" line="44"/>
         <source>License</source>
         <translation>Lizenz</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AboutPage.qml" line="50" />
+        <location filename="../qml/pages/AboutPage.qml" line="50"/>
         <source>MIT License. Source: %1</source>
         <translation>MIT-Lizenz. Quellcode: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AboutPage.qml" line="58" />
+        <location filename="../qml/pages/AboutPage.qml" line="58"/>
         <source>Not affiliated with or endorsed by Lenbrook Industries. BluOS is a trademark of Lenbrook Industries Limited.</source>
         <translation>Nicht mit Lenbrook Industries verbunden oder von ihr unterstützt. BluOS ist eine Marke der Lenbrook Industries Limited.</translation>
     </message>
@@ -46,22 +47,22 @@
 <context>
     <name>AddPlayerDialog</name>
     <message>
-        <location filename="../qml/pages/AddPlayerDialog.qml" line="15" />
+        <location filename="../qml/pages/AddPlayerDialog.qml" line="15"/>
         <source>Add</source>
         <translation>Hinzufügen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPlayerDialog.qml" line="16" />
+        <location filename="../qml/pages/AddPlayerDialog.qml" line="16"/>
         <source>Add player</source>
         <translation>Player hinzufügen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPlayerDialog.qml" line="23" />
+        <location filename="../qml/pages/AddPlayerDialog.qml" line="23"/>
         <source>Address, optionally with :port</source>
         <translation>Adresse, optional mit :Port</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddPlayerDialog.qml" line="37" />
+        <location filename="../qml/pages/AddPlayerDialog.qml" line="37"/>
         <source>Use this when the player is not found automatically, for example on another network.</source>
         <translation>Verwende dies, wenn der Player nicht automatisch gefunden wird, zum Beispiel in einem anderen Netzwerk.</translation>
     </message>
@@ -69,125 +70,128 @@
 <context>
     <name>BrowsePage</name>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="43" />
+        <location filename="../qml/pages/BrowsePage.qml" line="43"/>
         <source>Play now</source>
         <translation>Jetzt abspielen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="45" />
-        <location filename="../qml/pages/BrowsePage.qml" line="324" />
+        <location filename="../qml/pages/BrowsePage.qml" line="45"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="324"/>
         <source>Shuffle</source>
         <translation>Zufallswiedergabe</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="48" />
+        <location filename="../qml/pages/BrowsePage.qml" line="48"/>
         <source>Add next</source>
         <translation>Als Nächstes hinzufügen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="51" />
+        <location filename="../qml/pages/BrowsePage.qml" line="51"/>
         <source>Add last</source>
         <translation>Am Ende hinzufügen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="53" />
+        <location filename="../qml/pages/BrowsePage.qml" line="53"/>
         <source>Add to favorites</source>
         <translation>Zu Favoriten hinzufügen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="55" />
+        <location filename="../qml/pages/BrowsePage.qml" line="55"/>
         <source>Remove from favorites</source>
         <translation>Aus Favoriten entfernen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="57" />
+        <location filename="../qml/pages/BrowsePage.qml" line="57"/>
         <source>Add preset</source>
         <translation>Preset hinzufügen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="65" />
-        <location filename="../qml/pages/BrowsePage.qml" line="248" />
-        <location filename="../qml/pages/BrowsePage.qml" line="413" />
+        <location filename="../qml/pages/BrowsePage.qml" line="65"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="248"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="413"/>
         <source>Favorites</source>
         <translation>Favoriten</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="139" />
+        <location filename="../qml/pages/BrowsePage.qml" line="139"/>
         <source>Added to favorites</source>
         <translation>Zu Favoriten hinzugefügt</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="139" />
+        <location filename="../qml/pages/BrowsePage.qml" line="139"/>
         <source>Removed from favorites</source>
         <translation>Aus Favoriten entfernt</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="145" />
+        <location filename="../qml/pages/BrowsePage.qml" line="145"/>
         <source>Added to presets</source>
         <translation>Zu Presets hinzugefügt</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="147" />
+        <location filename="../qml/pages/BrowsePage.qml" line="147"/>
         <source>Added to the queue</source>
         <translation>Zur Warteschlange hinzugefügt</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="180" />
+        <location filename="../qml/pages/BrowsePage.qml" line="180"/>
         <source>Music</source>
         <translation>Musik</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/BrowsePage.qml" line="236" />
+        <location filename="../qml/pages/BrowsePage.qml" line="236"/>
         <source>%n tracks</source>
-        <translation><numerusform>%n Titel</numerusform><numerusform>%n Titel</numerusform></translation>
+        <translation>
+            <numerusform>%n Titel</numerusform>
+            <numerusform>%n Titel</numerusform>
+        </translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="316" />
+        <location filename="../qml/pages/BrowsePage.qml" line="316"/>
         <source>Search</source>
         <translation>Suchen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="329" />
+        <location filename="../qml/pages/BrowsePage.qml" line="329"/>
         <source>Play album</source>
         <translation>Album abspielen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="329" />
+        <location filename="../qml/pages/BrowsePage.qml" line="329"/>
         <source>Play all</source>
         <translation>Alle abspielen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="460" />
+        <location filename="../qml/pages/BrowsePage.qml" line="460"/>
         <source>Player not reachable</source>
         <translation>Player nicht erreichbar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="463" />
+        <location filename="../qml/pages/BrowsePage.qml" line="463"/>
         <source>The player could not load this</source>
         <translation>Der Player konnte dies nicht laden</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="465" />
+        <location filename="../qml/pages/BrowsePage.qml" line="465"/>
         <source>No favorites yet</source>
         <translation>Noch keine Favoriten</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="465" />
+        <location filename="../qml/pages/BrowsePage.qml" line="465"/>
         <source>Nothing here</source>
         <translation>Hier ist nichts</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="469" />
+        <location filename="../qml/pages/BrowsePage.qml" line="469"/>
         <source>Swell will try again when it is back</source>
         <translation>Swell versucht es erneut, sobald er wieder da ist</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="473" />
+        <location filename="../qml/pages/BrowsePage.qml" line="473"/>
         <source>No usable answer from the player</source>
         <translation>Keine verwertbare Antwort vom Player</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="476" />
+        <location filename="../qml/pages/BrowsePage.qml" line="476"/>
         <source>Long press an album, artist or track and choose Add to favorites</source>
         <translation>Halte ein Album, einen Interpreten oder einen Titel gedrückt und wähle Zu Favoriten hinzufügen</translation>
     </message>
@@ -195,7 +199,7 @@
 <context>
     <name>CoverPage</name>
     <message>
-        <location filename="../qml/cover/CoverPage.qml" line="36" />
+        <location filename="../qml/cover/CoverPage.qml" line="36"/>
         <source>Swell</source>
         <translation>Swell</translation>
     </message>
@@ -203,110 +207,110 @@
 <context>
     <name>HomePage</name>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="95" />
+        <location filename="../qml/pages/HomePage.qml" line="95"/>
         <source>About</source>
         <translation>Über</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="103" />
+        <location filename="../qml/pages/HomePage.qml" line="103"/>
         <source>Settings</source>
         <translation>Einstellungen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="99" />
+        <location filename="../qml/pages/HomePage.qml" line="99"/>
         <source>Players</source>
         <translation>Player</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="127" />
+        <location filename="../qml/pages/HomePage.qml" line="127"/>
         <source>No player chosen. Pull down to pick one.</source>
         <translation>Kein Player gewählt. Nach unten ziehen, um einen auszuwählen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="136" />
+        <location filename="../qml/pages/HomePage.qml" line="136"/>
         <source>Not a BluOS player</source>
         <translation>Kein BluOS-Player</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="56" />
-        <location filename="../qml/pages/HomePage.qml" line="65" />
-        <location filename="../qml/pages/HomePage.qml" line="139" />
+        <location filename="../qml/pages/HomePage.qml" line="56"/>
+        <location filename="../qml/pages/HomePage.qml" line="65"/>
+        <location filename="../qml/pages/HomePage.qml" line="139"/>
         <source>Updating firmware</source>
         <translation>Firmware wird aktualisiert</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="141" />
+        <location filename="../qml/pages/HomePage.qml" line="141"/>
         <source>Not reachable. Pull down to pick another player.</source>
         <translation>Nicht erreichbar. Nach unten ziehen, um einen anderen Player auszuwählen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="133" />
+        <location filename="../qml/pages/HomePage.qml" line="133"/>
         <source>Connecting</source>
         <translation>Verbinden</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="44" />
+        <location filename="../qml/pages/HomePage.qml" line="44"/>
         <source>Added to presets</source>
         <translation>Zu Presets hinzugefügt</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="54" />
+        <location filename="../qml/pages/HomePage.qml" line="54"/>
         <source>Starting update</source>
         <translation>Update wird gestartet</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="58" />
+        <location filename="../qml/pages/HomePage.qml" line="58"/>
         <source>Restarting</source>
         <translation>Player startet neu</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="60" />
+        <location filename="../qml/pages/HomePage.qml" line="60"/>
         <source>The update did not start. Restart Swell to try again.</source>
         <translation>Das Update wurde nicht gestartet. Starte Swell neu, um es erneut zu versuchen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="62" />
+        <location filename="../qml/pages/HomePage.qml" line="62"/>
         <source>The update did not finish. Restart Swell to try again.</source>
         <translation>Das Update wurde nicht abgeschlossen. Starte Swell neu, um es erneut zu versuchen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="67" />
+        <location filename="../qml/pages/HomePage.qml" line="67"/>
         <source>The update was not started.</source>
         <translation>Das Update wurde nicht gestartet.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="108" />
-        <location filename="../qml/pages/HomePage.qml" line="145" />
+        <location filename="../qml/pages/HomePage.qml" line="108"/>
+        <location filename="../qml/pages/HomePage.qml" line="145"/>
         <source>Presets</source>
         <translation>Presets</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="113" />
+        <location filename="../qml/pages/HomePage.qml" line="113"/>
         <source>Music</source>
         <translation>Musik</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="180" />
+        <location filename="../qml/pages/HomePage.qml" line="180"/>
         <source>No presets on this player. Add them from Music or from the inputs below.</source>
         <translation>Keine Presets auf diesem Player. Füge sie aus Musik oder aus den Eingängen unten hinzu.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="244" />
+        <location filename="../qml/pages/HomePage.qml" line="244"/>
         <source>Add preset</source>
         <translation>Preset hinzufügen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="67" />
+        <location filename="../qml/pages/HomePage.qml" line="67"/>
         <source>Update available</source>
         <translation>Update verfügbar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="221" />
+        <location filename="../qml/pages/HomePage.qml" line="221"/>
         <source>Firmware %1</source>
         <translation>Firmware %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="227" />
+        <location filename="../qml/pages/HomePage.qml" line="227"/>
         <source>Inputs</source>
         <translation>Eingänge</translation>
     </message>
@@ -314,48 +318,51 @@
 <context>
     <name>NowPlayingPage</name>
     <message numerus="yes">
-        <location filename="../qml/pages/NowPlayingPage.qml" line="48" />
+        <location filename="../qml/pages/NowPlayingPage.qml" line="48"/>
         <source>Leading %n player(s)</source>
-        <translation><numerusform>Führt %n Player</numerusform><numerusform>Führt %n Player</numerusform></translation>
+        <translation>
+            <numerusform>Führt %n Player</numerusform>
+            <numerusform>Führt %n Player</numerusform>
+        </translation>
     </message>
     <message>
-        <location filename="../qml/pages/NowPlayingPage.qml" line="51" />
+        <location filename="../qml/pages/NowPlayingPage.qml" line="51"/>
         <source>Reconnecting</source>
         <translation>Erneut verbinden</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NowPlayingPage.qml" line="51" />
-        <source>In another player's group</source>
+        <location filename="../qml/pages/NowPlayingPage.qml" line="51"/>
+        <source>In another player&apos;s group</source>
         <translation>In der Gruppe eines anderen Players</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NowPlayingPage.qml" line="332" />
+        <location filename="../qml/pages/NowPlayingPage.qml" line="332"/>
         <source>Group volume</source>
         <translation>Gruppenlautstärke</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NowPlayingPage.qml" line="370" />
+        <location filename="../qml/pages/NowPlayingPage.qml" line="370"/>
         <source>Per player</source>
         <translation>Pro Player</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NowPlayingPage.qml" line="399" />
+        <location filename="../qml/pages/NowPlayingPage.qml" line="399"/>
         <source>%1: fixed volume</source>
         <translation>%1: feste Lautstärke</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NowPlayingPage.qml" line="128" />
+        <location filename="../qml/pages/NowPlayingPage.qml" line="128"/>
         <source>Nothing to play</source>
         <translation>Nichts abzuspielen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NowPlayingPage.qml" line="73" />
-        <location filename="../qml/pages/NowPlayingPage.qml" line="114" />
+        <location filename="../qml/pages/NowPlayingPage.qml" line="73"/>
+        <location filename="../qml/pages/NowPlayingPage.qml" line="114"/>
         <source>Not reachable</source>
         <translation>Nicht erreichbar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NowPlayingPage.qml" line="332" />
+        <location filename="../qml/pages/NowPlayingPage.qml" line="332"/>
         <source>Volume</source>
         <translation>Lautstärke</translation>
     </message>
@@ -363,83 +370,83 @@
 <context>
     <name>PlayerSettingsPage</name>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="43" />
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="43"/>
         <source>Settings</source>
         <translation>Einstellungen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="46" />
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="46"/>
         <source>Player</source>
         <translation>Player</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="49" />
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="49"/>
         <source>Model</source>
         <translation>Modell</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="54" />
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="54"/>
         <source>Firmware version</source>
         <translation>Firmwareversion</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="59" />
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="59"/>
         <source>Firmware</source>
         <translation>Firmware</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="73" />
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="73"/>
         <source>Starting update</source>
         <translation>Update wird gestartet</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="75" />
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="86" />
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="75"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="86"/>
         <source>The player is updating. This takes a few minutes.</source>
         <translation>Der Player wird aktualisiert. Das dauert einige Minuten.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="77" />
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="77"/>
         <source>Restarting</source>
         <translation>Player startet neu</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="79" />
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="79"/>
         <source>Updated to %1</source>
         <translation>Aktualisiert auf %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="81" />
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="81"/>
         <source>The update did not start. Restart Swell to try again.</source>
         <translation>Das Update wurde nicht gestartet. Starte Swell neu, um es erneut zu versuchen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="83" />
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="83"/>
         <source>The update did not finish. Restart Swell to try again.</source>
         <translation>Das Update wurde nicht abgeschlossen. Starte Swell neu, um es erneut zu versuchen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="89" />
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="89"/>
         <source>The update was not started.</source>
         <translation>Das Update wurde nicht gestartet.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="93" />
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="93"/>
         <source>Firmware %1 is available.</source>
         <translation>Firmware %1 ist verfügbar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="94" />
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="94"/>
         <source>A firmware update is available.</source>
         <translation>Ein Firmware-Update ist verfügbar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="97" />
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="97"/>
         <source>No update found.</source>
         <translation>Kein Update gefunden.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="111" />
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="111"/>
         <source>Start update</source>
         <translation>Update starten</translation>
     </message>
@@ -447,72 +454,72 @@
 <context>
     <name>PlayersPage</name>
     <message>
-        <location filename="../qml/pages/PlayersPage.qml" line="72" />
+        <location filename="../qml/pages/PlayersPage.qml" line="72"/>
         <source>Connecting</source>
         <translation>Verbinden</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayersPage.qml" line="73" />
+        <location filename="../qml/pages/PlayersPage.qml" line="73"/>
         <source>Not reachable</source>
         <translation>Nicht erreichbar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayersPage.qml" line="74" />
+        <location filename="../qml/pages/PlayersPage.qml" line="74"/>
         <source>Not a BluOS player</source>
         <translation>Kein BluOS-Player</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayersPage.qml" line="75" />
+        <location filename="../qml/pages/PlayersPage.qml" line="75"/>
         <source>Updating firmware</source>
         <translation>Firmware wird aktualisiert</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayersPage.qml" line="89" />
+        <location filename="../qml/pages/PlayersPage.qml" line="89"/>
         <source>Players</source>
         <translation>Player</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayersPage.qml" line="94" />
+        <location filename="../qml/pages/PlayersPage.qml" line="94"/>
         <source>About</source>
         <translation>Über</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayersPage.qml" line="98" />
+        <location filename="../qml/pages/PlayersPage.qml" line="98"/>
         <source>Add player</source>
         <translation>Player hinzufügen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayersPage.qml" line="102" />
+        <location filename="../qml/pages/PlayersPage.qml" line="102"/>
         <source>Search again</source>
         <translation>Erneut suchen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayersPage.qml" line="164" />
+        <location filename="../qml/pages/PlayersPage.qml" line="164"/>
         <source>Follow %1</source>
         <translation>%1 folgen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayersPage.qml" line="170" />
+        <location filename="../qml/pages/PlayersPage.qml" line="170"/>
         <source>Add %1</source>
         <translation>%1 hinzufügen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayersPage.qml" line="175" />
+        <location filename="../qml/pages/PlayersPage.qml" line="175"/>
         <source>Remove</source>
         <translation>Entfernen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayersPage.qml" line="225" />
+        <location filename="../qml/pages/PlayersPage.qml" line="225"/>
         <source>Leave group</source>
         <translation>Gruppe verlassen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayersPage.qml" line="237" />
+        <location filename="../qml/pages/PlayersPage.qml" line="237"/>
         <source>No players found</source>
         <translation>Keine Player gefunden</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayersPage.qml" line="238" />
+        <location filename="../qml/pages/PlayersPage.qml" line="238"/>
         <source>Pull down to search again or to add a player by address</source>
         <translation>Nach unten ziehen, um erneut zu suchen oder einen Player über seine Adresse hinzuzufügen</translation>
     </message>
@@ -520,74 +527,74 @@
 <context>
     <name>PresetsPage</name>
     <message>
-        <location filename="../qml/pages/PresetsPage.qml" line="43" />
+        <location filename="../qml/pages/PresetsPage.qml" line="43"/>
         <source>Deleting %1</source>
         <translation>%1 wird gelöscht</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PresetsPage.qml" line="45" />
-        <location filename="../qml/pages/PresetsPage.qml" line="79" />
+        <location filename="../qml/pages/PresetsPage.qml" line="45"/>
+        <location filename="../qml/pages/PresetsPage.qml" line="79"/>
         <source>Nothing was deleted.</source>
         <translation>Es wurde nichts gelöscht.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PresetsPage.qml" line="60" />
-        <location filename="../qml/pages/PresetsPage.qml" line="81" />
+        <location filename="../qml/pages/PresetsPage.qml" line="60"/>
+        <location filename="../qml/pages/PresetsPage.qml" line="81"/>
         <source>Nothing was renamed.</source>
         <translation>Es wurde nichts umbenannt.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PresetsPage.qml" line="78" />
+        <location filename="../qml/pages/PresetsPage.qml" line="78"/>
         <source>The presets have changed. Nothing was deleted.</source>
         <translation>Die Presets haben sich geändert. Es wurde nichts gelöscht.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PresetsPage.qml" line="80" />
+        <location filename="../qml/pages/PresetsPage.qml" line="80"/>
         <source>The presets have changed. Nothing was renamed.</source>
         <translation>Die Presets haben sich geändert. Es wurde nichts umbenannt.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PresetsPage.qml" line="84" />
+        <location filename="../qml/pages/PresetsPage.qml" line="84"/>
         <source>The presets have changed. Nothing was moved.</source>
         <translation>Die Presets haben sich geändert. Es wurde nichts verschoben.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PresetsPage.qml" line="85" />
+        <location filename="../qml/pages/PresetsPage.qml" line="85"/>
         <source>Nothing was moved.</source>
         <translation>Es wurde nichts verschoben.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PresetsPage.qml" line="134" />
+        <location filename="../qml/pages/PresetsPage.qml" line="134"/>
         <source>Rename</source>
         <translation>Umbenennen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PresetsPage.qml" line="207" />
+        <location filename="../qml/pages/PresetsPage.qml" line="207"/>
         <source>Reorder</source>
         <translation>Reihenfolge ändern</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PresetsPage.qml" line="225" />
+        <location filename="../qml/pages/PresetsPage.qml" line="225"/>
         <source>Presets</source>
         <translation>Presets</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PresetsPage.qml" line="233" />
+        <location filename="../qml/pages/PresetsPage.qml" line="233"/>
         <source>Long press a station in Music, or an input on Home, and choose Add preset</source>
         <translation>Halte einen Sender in Musik oder einen Eingang auf Home gedrückt und wähle Preset hinzufügen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PresetsPage.qml" line="142" />
+        <location filename="../qml/pages/PresetsPage.qml" line="142"/>
         <source>Delete</source>
         <translation>Löschen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PresetsPage.qml" line="226" />
+        <location filename="../qml/pages/PresetsPage.qml" line="226"/>
         <source>Drag to move, tap to stop</source>
         <translation>Zum Verschieben ziehen, zum Beenden tippen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PresetsPage.qml" line="232" />
+        <location filename="../qml/pages/PresetsPage.qml" line="232"/>
         <source>No presets</source>
         <translation>Keine Presets</translation>
     </message>
@@ -595,67 +602,70 @@
 <context>
     <name>QueuePage</name>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="93" />
+        <location filename="../qml/pages/QueuePage.qml" line="93"/>
         <source>The queue has changed. Nothing was removed.</source>
         <translation>Die Warteschlange hat sich geändert. Es wurde nichts entfernt.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="96" />
+        <location filename="../qml/pages/QueuePage.qml" line="96"/>
         <source>The queue has changed. Nothing was moved.</source>
         <translation>Die Warteschlange hat sich geändert. Es wurde nichts verschoben.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="97" />
+        <location filename="../qml/pages/QueuePage.qml" line="97"/>
         <source>Nothing was moved.</source>
         <translation>Es wurde nichts verschoben.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="227" />
+        <location filename="../qml/pages/QueuePage.qml" line="227"/>
         <source>Queue</source>
         <translation>Warteschlange</translation>
     </message>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="230" />
+        <location filename="../qml/pages/QueuePage.qml" line="230"/>
         <source>Drag to move, tap to stop</source>
         <translation>Zum Verschieben ziehen, zum Beenden tippen</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/QueuePage.qml" line="239" />
+        <location filename="../qml/pages/QueuePage.qml" line="239"/>
         <source>%n tracks</source>
-        <translation><numerusform>%n Titel</numerusform><numerusform>%n Titel</numerusform></translation>
+        <translation>
+            <numerusform>%n Titel</numerusform>
+            <numerusform>%n Titel</numerusform>
+        </translation>
     </message>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="258" />
+        <location filename="../qml/pages/QueuePage.qml" line="258"/>
         <source>Clear queue</source>
         <translation>Warteschlange leeren</translation>
     </message>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="260" />
+        <location filename="../qml/pages/QueuePage.qml" line="260"/>
         <source>Clearing queue</source>
         <translation>Warteschlange wird geleert</translation>
     </message>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="280" />
+        <location filename="../qml/pages/QueuePage.qml" line="280"/>
         <source>Play a preset or an input, or add music</source>
         <translation>Spiele ein Preset oder einen Eingang ab, oder füge Musik hinzu</translation>
     </message>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="146" />
+        <location filename="../qml/pages/QueuePage.qml" line="146"/>
         <source>Removing</source>
         <translation>Wird entfernt</translation>
     </message>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="172" />
+        <location filename="../qml/pages/QueuePage.qml" line="172"/>
         <source>Remove</source>
         <translation>Entfernen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="253" />
+        <location filename="../qml/pages/QueuePage.qml" line="253"/>
         <source>Reorder</source>
         <translation>Reihenfolge ändern</translation>
     </message>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="279" />
+        <location filename="../qml/pages/QueuePage.qml" line="279"/>
         <source>Queue is empty</source>
         <translation>Warteschlange ist leer</translation>
     </message>
@@ -663,13 +673,13 @@
 <context>
     <name>RenamePresetDialog</name>
     <message>
-        <location filename="../qml/pages/RenamePresetDialog.qml" line="19" />
+        <location filename="../qml/pages/RenamePresetDialog.qml" line="19"/>
         <source>Rename</source>
         <translation>Umbenennen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/RenamePresetDialog.qml" line="26" />
-        <location filename="../qml/pages/RenamePresetDialog.qml" line="27" />
+        <location filename="../qml/pages/RenamePresetDialog.qml" line="26"/>
+        <location filename="../qml/pages/RenamePresetDialog.qml" line="27"/>
         <source>Name</source>
         <translation>Name</translation>
     </message>
@@ -677,17 +687,17 @@
 <context>
     <name>SearchPage</name>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="34" />
+        <location filename="../qml/pages/SearchPage.qml" line="34"/>
         <source>Search</source>
         <translation>Suchen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="35" />
+        <location filename="../qml/pages/SearchPage.qml" line="35"/>
         <source>Everywhere</source>
         <translation>Überall</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SearchPage.qml" line="41" />
+        <location filename="../qml/pages/SearchPage.qml" line="41"/>
         <source>Artist, album, track or station</source>
         <translation>Interpret, Album, Titel oder Sender</translation>
     </message>
@@ -695,17 +705,17 @@
 <context>
     <name>UpgradeDialog</name>
     <message>
-        <location filename="../qml/pages/UpgradeDialog.qml" line="25" />
+        <location filename="../qml/pages/UpgradeDialog.qml" line="25"/>
         <source>Update to firmware %1</source>
         <translation>Auf Firmware %1 aktualisieren</translation>
     </message>
     <message>
-        <location filename="../qml/pages/UpgradeDialog.qml" line="26" />
+        <location filename="../qml/pages/UpgradeDialog.qml" line="26"/>
         <source>Firmware update</source>
         <translation>Firmware-Update</translation>
     </message>
     <message>
-        <location filename="../qml/pages/UpgradeDialog.qml" line="34" />
+        <location filename="../qml/pages/UpgradeDialog.qml" line="34"/>
         <source>The player restarts and cannot be used for a few minutes. The update cannot be stopped. Keep the player switched on.</source>
         <translation>Der Player startet neu und ist einige Minuten nicht nutzbar. Das Update kann nicht abgebrochen werden. Lass den Player eingeschaltet.</translation>
     </message>
@@ -713,7 +723,7 @@
 <context>
     <name>harbour-swell</name>
     <message>
-        <location filename="../qml/harbour-swell.qml" line="27" />
+        <location filename="../qml/harbour-swell.qml" line="27"/>
         <source>The player did not accept that.</source>
         <translation>Der Player hat das nicht angenommen.</translation>
     </message>
