@@ -57,10 +57,10 @@ to delete a saved playlist again.
   - Presets delete with a remorse (spec 008); the rename dialog follows
     Jolla's `Sailfish/FileManager/RenameDialog.qml` (spec 008 I).
 
-## Decisions (open, the maintainer)
+## Decisions (the maintainer, 2026-11-28)
 
-1. An existing name: a warning in the dialog that it replaces that
-   playlist, or left to the player.
+1. An existing name: the dialog warns that it replaces that playlist
+   (measured: a save under an existing name replaces it).
 
 ## Scope
 
@@ -92,7 +92,7 @@ to delete a saved playlist again.
 | Situation | Sent | Shown |
 | --- | --- | --- |
 | Save with a new name | `/Save?name=` | notice; Playlists row in Music |
-| Save with an existing name | `/Save?name=` | that playlist replaced (measured); per decision 1 |
+| Save with an existing name | `/Save?name=` after the dialog's warning | that playlist replaced (measured) |
 | Save cancelled (swipe back) | nothing | unchanged |
 | Empty name | nothing (dialog cannot accept) | — |
 | Player answers `<error>` or fails | `/Save?name=` | failure notice |
