@@ -40,6 +40,12 @@ to delete a saved playlist again.
     (`/Delete?name=<name>&service=BluOS`).
   - `/Delete?name=<name>&service=BluOS` → `<deleted><name></deleted>`;
     `/Playlists` is empty again.
+  - A name with `&`, `#` and `é` is stored as entered; the inline `delete`
+    URL carries it percent-encoded (`/Delete?name=<pct>&service=BluOS`) and
+    deletes it (23:02).
+  - `delete` was not seen in other inline menus (23:02, first item at each
+    level, three levels deep): Library root, sections and artist lists;
+    Radio; Radio Paradise; TuneIn. Album and track menus were not reached.
 - **azzurro** (jzbz/azzurro 6852dc7): the same `/Save` and `/Delete` shapes
   (`docs/protocol.md`, "Saved playlists have no id"); renaming or editing a
   playlist is offered nowhere by the player.
