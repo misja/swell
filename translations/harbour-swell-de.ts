@@ -78,7 +78,7 @@
         <location filename="../qml/pages/BrowsePage.qml" line="45"/>
         <location filename="../qml/pages/BrowsePage.qml" line="324"/>
         <source>Shuffle</source>
-        <translation>Zufallswiedergabe</translation>
+        <translation>Durchmischen</translation>
     </message>
     <message>
         <location filename="../qml/pages/BrowsePage.qml" line="48"/>
@@ -246,7 +246,7 @@
     <message>
         <location filename="../qml/pages/HomePage.qml" line="133"/>
         <source>Connecting</source>
-        <translation>Verbinden</translation>
+        <translation>Verbindung wird hergestellt</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="44"/>
@@ -456,7 +456,7 @@
     <message>
         <location filename="../qml/pages/PlayersPage.qml" line="72"/>
         <source>Connecting</source>
-        <translation>Verbinden</translation>
+        <translation>Verbindung wird hergestellt</translation>
     </message>
     <message>
         <location filename="../qml/pages/PlayersPage.qml" line="73"/>
