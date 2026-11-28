@@ -38,6 +38,16 @@ The existing specs are worked examples.
   no QML or UI code.
 - `src/` holds the app and what the QML pages need from the library.
 - `qml/` holds the pages.
+- The library passes on what the player sends: every item, action and value,
+  not only the ones the app uses today. What the app offers, with which text,
+  and what follows (a notice, a remorse, a reload) is decided in `src/` (the
+  `Qml…` subclasses) or in QML. Ask: does the player send this, or does the
+  app decide it?
+- Where the library keeps an app choice because moving it would need code of
+  our own, it is an option the page sets (a property with a NOTIFY signal),
+  named as such in a comment.
+- Moves between the layers use Qt's model/view mechanisms (`data()` and
+  `roleNames()` in the subclass, a proxy model where rows are filtered).
 - C++ follows the Qt Coding Style. QML follows the
   [Sailfish OS coding conventions](https://docs.sailfishos.org/Develop/Apps/Coding_Conventions/).
 - Code, comments and documents are in English. User-visible text goes
