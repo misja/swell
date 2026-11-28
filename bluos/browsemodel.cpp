@@ -180,19 +180,8 @@ QVariant BrowseModel::data(const QModelIndex &index, int role) const
     case ActionsRole: return QVariant::fromValue(r.loaded ? r.item.actions : QList<BrowseAction>());
     case LoadedRole: return r.loaded;
     case FavouritesRole: return false;
-    case PresetRole: {
-        if (!r.loaded)
-            return QVariant();
-        for (const BrowseAction &a : r.item.actions) {
-            if (a.type == QLatin1String("preset"))
-                return QVariant();   // the player's own action is offered
-        }
-        const QString url = presetUrlOf(r.item.contextMenuKey);
-        if (url.isEmpty())
-            return QVariant();
-        return QVariantMap { { QStringLiteral("url"), url }, { QStringLiteral("name"), r.item.text },
-                             { QStringLiteral("image"), r.item.image } };
-    }
+    case ContextMenuKeyRole: return r.item.contextMenuKey;
+    case ImagePathRole: return r.item.image;
     }
     return QVariant();
 }
@@ -211,7 +200,8 @@ QHash<int, QByteArray> BrowseModel::roleNames() const
         { ActionsRole, "actions" },
         { SectionRole, "section" },
         { LoadedRole, "loaded" },
-        { PresetRole, "preset" },
+        { ContextMenuKeyRole, "contextMenuKey" },
+        { ImagePathRole, "imagePath" },
         { FavouritesRole, "favourites" },
     };
 }
