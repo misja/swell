@@ -509,7 +509,7 @@ void Client::addPreset(const QString &encodedUrl, const QString &name, const QSt
         emit commandFailed(path, QStringLiteral("invalid URL"));
         return;
     }
-    // Success is judged by the reply's prid against the list Swell has; that
+    // Success is judged by the reply's prid against the list this client has; that
     // needs the list read and still the one /Status reports.
     if (!m_presetsCurrent) {
         emit commandFailed(path, QStringLiteral("presets not current"));
@@ -838,7 +838,7 @@ void Client::processRemovals()
     const int generation = m_queue->generation();
     // Positions shift on every delete, and another controller may have changed
     // the queue: ask the player what is at that position right now. The queue
-    // must be the one the user saw, or that one changed only by Swell's own
+    // must be the one the user saw, or that one changed only by this client's own
     // deletes (the id changes on every modification, API section 5.1).
     fetchQueueWindow(removal.position, removal.position, this, [this, removal, generation](const Playlist &now) {
         const bool same = now.ok && m_queue->knowsPid(removal.pid) && now.id == m_queue->pid()

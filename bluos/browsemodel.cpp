@@ -33,29 +33,6 @@ BrowseModel::BrowseModel(QObject *parent)
     connect(this, &QAbstractItemModel::rowsRemoved, this, &BrowseModel::countChanged);
 }
 
-bool BrowseModel::knownAction(const QString &type)
-{
-    static const QStringList known = {
-        QStringLiteral("add-now"), QStringLiteral("add-next"), QStringLiteral("add-last"),
-        QStringLiteral("addAll-now"), QStringLiteral("addAll-next"), QStringLiteral("addAll-last"),
-        QStringLiteral("add-shuffle"), QStringLiteral("favourite-add"), QStringLiteral("favourite-delete"),
-        // Not in the API's list; the NAD sends it on stations (spec 008).
-        QStringLiteral("preset"),
-    };
-    return known.contains(type);
-}
-
-bool BrowseModel::startsPlayback(const QString &type) const
-{
-    return type == QLatin1String("add-now") || type == QLatin1String("addAll-now")
-            || type == QLatin1String("add-shuffle");
-}
-
-bool BrowseModel::changesFavourites(const QString &type) const
-{
-    return type == QLatin1String("favourite-add") || type == QLatin1String("favourite-delete");
-}
-
 bool BrowseModel::favouriteAlbums() const
 {
     return m_favouritesKey.startsWith(QLatin1String("LocalMusic:Album/"));
@@ -69,7 +46,7 @@ void BrowseModel::setClient(Client *client)
         disconnect(m_client, nullptr, this, nullptr);
     m_client = client;
     // A read that failed while the player was away is tried again when it is
-    // back; the page itself reloads only if its first read failed.
+    // back; the list itself reloads only if its first read failed.
     if (m_client) {
         connect(m_client, &Client::availabilityChanged, this, [this]() {
             if (!m_client->online() || m_backoff.isEmpty())
@@ -139,16 +116,6 @@ int BrowseModel::firstRow(int segment) const
     return row;
 }
 
-QList<BrowseAction> BrowseModel::actionsOf(const BrowseItem &item)
-{
-    QList<BrowseAction> list;
-    for (const BrowseAction &a : item.actions) {
-        if (knownAction(a.type))
-            list.append(a);
-    }
-    return list;
-}
-
 QString BrowseModel::presetUrlOf(const QString &contextMenuKey)
 {
     const int question = contextMenuKey.indexOf(QLatin1Char('?'));
@@ -210,13 +177,13 @@ QVariant BrowseModel::data(const QModelIndex &index, int role) const
     case PlayUrlRole: return r.item.playUrl;
     case AutoplayUrlRole: return r.item.autoplayUrl;
     case DurationRole: return r.item.duration;
-    case ActionsRole: return QVariant::fromValue(r.loaded ? actionsOf(r.item) : QList<BrowseAction>());
+    case ActionsRole: return QVariant::fromValue(r.loaded ? r.item.actions : QList<BrowseAction>());
     case LoadedRole: return r.loaded;
     case FavouritesRole: return false;
     case PresetRole: {
         if (!r.loaded)
             return QVariant();
-        for (const BrowseAction &a : actionsOf(r.item)) {
+        for (const BrowseAction &a : r.item.actions) {
             if (a.type == QLatin1String("preset"))
                 return QVariant();   // the player's own action is offered
         }
@@ -288,7 +255,7 @@ void BrowseModel::readFirst(const QString &key)
     QPointer<BrowseModel> self(this);
     m_client->fetchBrowse(key, m_expanded ? QString() : m_query, this, [self, generation](const Browse &reply) {
         if (!self || generation != self->m_generation)
-            return;  // the page went away, or it was read again
+            return;  // the list went away, or it was read again
         self->m_inFlight = -1;
         self->onFirst(reply);
         emit self->loadingChanged();
@@ -561,7 +528,7 @@ void BrowseModel::backOff(int segment)
 {
     m_backoff.insert(segment);
     if (!m_client || !m_client->online())
-        return;  // the page reloads when the player is back
+        return;  // the list reloads when the player is back
     // The retry interval itself, not a guess: then the letter (or the next
     // page of a plain list) is read again if it is still wanted.
     const int generation = m_generation;

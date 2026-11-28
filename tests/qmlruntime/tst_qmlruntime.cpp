@@ -13,6 +13,7 @@
 #include "client.h"
 #include "fakeplayer.h"
 #include "playermodel.h"
+#include "qmlbrowsemodel.h"
 #include "qmlplayer.h"
 #include "registration.h"
 
@@ -37,6 +38,7 @@ private slots:
     void reorderCancelAndReload();
     void rowActions();
     void parentActionsArePassedOn();
+    void whatBrowsePageAsks();
     void favouritesAndUnreadRows();
     void letters();
     void moreLinks();
@@ -362,6 +364,20 @@ void TstQmlRuntime::rowActions()
     QCOMPARE(call("rowActions", 0),
              QStringLiteral("2:add-shuffle Shuffle /Add?album=0&shuffle=1|addAll-last Add last /Add?album=0&where=last"));
     QCOMPARE(call("rowActions", 1), QStringLiteral("1:addAll-last Add last /Add?album=1&where=last"));
+}
+
+void TstQmlRuntime::whatBrowsePageAsks()
+{
+    Swell::QmlBrowseModel m;
+    for (const char *type : { "add-now", "addAll-now", "add-shuffle" })
+        QVERIFY2(m.startsPlayback(QLatin1String(type)), type);
+    for (const char *type : { "add-next", "add-last", "addAll-next", "addAll-last", "favourite-add",
+                              "favourite-delete", "preset" })
+        QVERIFY2(!m.startsPlayback(QLatin1String(type)), type);
+    for (const char *type : { "favourite-add", "favourite-delete" })
+        QVERIFY2(m.changesFavourites(QLatin1String(type)), type);
+    for (const char *type : { "add-now", "add-last", "preset", "favourite", "favourites-add" })
+        QVERIFY2(!m.changesFavourites(QLatin1String(type)), type);
 }
 
 void TstQmlRuntime::parentActionsArePassedOn()

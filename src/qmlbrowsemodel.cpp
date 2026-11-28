@@ -19,6 +19,8 @@ QVariant QmlBrowseModel::data(const QModelIndex &index, int role) const
         return value;
     QVariantList list;
     for (const BluOS::BrowseAction &a : value.value<QList<BluOS::BrowseAction>>()) {
+        if (!offered(a.type))
+            continue;
         QVariantMap m;
         m.insert(QStringLiteral("type"), a.type);
         m.insert(QStringLiteral("text"), a.text);
@@ -26,6 +28,29 @@ QVariant QmlBrowseModel::data(const QModelIndex &index, int role) const
         list.append(m);
     }
     return list;
+}
+
+bool QmlBrowseModel::offered(const QString &type)
+{
+    static const QStringList types = {
+        QStringLiteral("add-now"), QStringLiteral("add-next"), QStringLiteral("add-last"),
+        QStringLiteral("addAll-now"), QStringLiteral("addAll-next"), QStringLiteral("addAll-last"),
+        QStringLiteral("add-shuffle"), QStringLiteral("favourite-add"), QStringLiteral("favourite-delete"),
+        // Not in the API's list; the NAD sends it on stations (spec 008).
+        QStringLiteral("preset"),
+    };
+    return types.contains(type);
+}
+
+bool QmlBrowseModel::startsPlayback(const QString &type) const
+{
+    return type == QLatin1String("add-now") || type == QLatin1String("addAll-now")
+            || type == QLatin1String("add-shuffle");
+}
+
+bool QmlBrowseModel::changesFavourites(const QString &type) const
+{
+    return type == QLatin1String("favourite-add") || type == QLatin1String("favourite-delete");
 }
 
 QVariantList QmlBrowseModel::qmlLetters() const
