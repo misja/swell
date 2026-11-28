@@ -51,6 +51,7 @@ private slots:
     void anArtistOpensOnItsAlbums();
     void aLetterListFindsItsFavourites();
     void noFavouritesWhenTheLibraryHasNone();
+    void listFavouritesAreOptIn();
     void songListsGetNoFavourites();
     void whatBrowsePageAsks();
     void aReportedCountIsBounded();
@@ -207,6 +208,7 @@ BrowseModel *TstBrowse::open(const QString &key, bool root, const QString &query
     m->setClient(m_client);
     m->setKey(key);
     m->setRoot(root);
+    m->setListFavourites(true);   // as BrowsePage sets it
     m->setQuery(query);
     m->load();
     return m;
@@ -685,6 +687,21 @@ void TstBrowse::noFavouritesWhenTheLibraryHasNone()
     QTest::qWait(300);
     QCOMPARE(m->favouritesKey(), QString());
     QVERIFY(!browseKeys().contains(QStringLiteral("LocalMusic:MG/LocalMusic-Favourites")));
+}
+
+void TstBrowse::listFavouritesAreOptIn()
+{
+    // Off by default: the library is not asked.
+    startClient();
+    QScopedPointer<BrowseModel> m(new BrowseModel);
+    QVERIFY(!m->listFavourites());
+    m->setClient(m_client);
+    m->setKey(QStringLiteral("LocalMusic:bySection:Album/%2Flibrary%2Fv1%2FAlbums%3Fservice=LocalMusic"));
+    m->load();
+    QTRY_VERIFY(m->ready());
+    QTest::qWait(300);
+    QVERIFY(!browseKeys().contains(QStringLiteral("LocalMusic:")));
+    QCOMPARE(m->favouritesKey(), QString());
 }
 
 void TstBrowse::songListsGetNoFavourites()

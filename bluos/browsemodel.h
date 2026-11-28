@@ -28,6 +28,10 @@ class BrowseModel : public QAbstractListModel
     Q_PROPERTY(QString query READ query WRITE setQuery NOTIFY keyChanged)
     // The top level: only links, and Favourites first when the library has them.
     Q_PROPERTY(bool root READ root WRITE setRoot NOTIFY keyChanged)
+    // Off by default. On: a library letter list of albums or artists also
+    // looks up the library's favourites of that kind (favouritesKey), two
+    // more reads; an app choice the page sets (CONTRIBUTING.md, "Code").
+    Q_PROPERTY(bool listFavourites READ listFavourites WRITE setListFavourites NOTIFY keyChanged)
     Q_PROPERTY(bool ready READ ready NOTIFY readyChanged)
     Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
     Q_PROPERTY(QString error READ error NOTIFY readyChanged)
@@ -99,6 +103,8 @@ public:
     void setQuery(const QString &query);
     bool root() const { return m_root; }
     void setRoot(bool root);
+    bool listFavourites() const { return m_listFavourites; }
+    void setListFavourites(bool on);
 
     bool ready() const { return m_ready; }
     bool loading() const { return m_inFlight != -1; }
@@ -175,6 +181,7 @@ private:
     QString m_key;
     QString m_query;
     bool m_root = false;
+    bool m_listFavourites = false;
 
     Browse m_reply;           // the first reply, without its items
     QVector<Segment> m_segments;
