@@ -26,8 +26,10 @@ to delete a saved playlist again.
   throwaway playlist, removed afterwards; #76):
   - `/Save?name=<name>` → `<saved><entries>8</entries></saved>`; the queue's
     length is unchanged, its `id` rises (64 → 66 after two saves).
-  - The same name again → the same answer, still one playlist: the second
-    save **replaces** the first.
+  - The same name again, with the same queue → the same answer, still one
+    playlist. Whether a save under an existing name replaces, appends or is
+    ignored is **not measured**: both saves had the same queue. To measure
+    with a different queue and the playlist's length afterwards.
   - `/Save?name=` (empty) → `<error>No name</error>`.
   - The Music root (`/Browse`) has a "Playlists" row (`BluOS:`) once a
     playlist exists. `/Browse?key=BluOS:&withContextMenuItems=1` lists a
@@ -49,8 +51,8 @@ to delete a saved playlist again.
 
 ## Decisions (open, the maintainer)
 
-1. An existing name: the dialog says the playlist with that name is
-   replaced, or Swell leaves it to the player without a warning.
+1. An existing name: a warning in the dialog, or left to the player.
+   Waits for the measurement above.
 
 ## Scope
 
@@ -82,7 +84,7 @@ to delete a saved playlist again.
 | Situation | Sent | Shown |
 | --- | --- | --- |
 | Save with a new name | `/Save?name=` | notice; Playlists row in Music |
-| Save with an existing name | `/Save?name=` | that playlist replaced (measured); per decision 1 |
+| Save with an existing name | `/Save?name=` | not measured (replace, append or ignore); per decision 1 |
 | Save cancelled (swipe back) | nothing | unchanged |
 | Empty name | nothing (dialog cannot accept) | — |
 | Player answers `<error>` or fails | `/Save?name=` | failure notice |
@@ -112,4 +114,5 @@ to delete a saved playlist again.
 5. Tests: the exact `/Save` and `/Delete` requests; the answers above with a
    double that follows the measurement; the end states; translations de,
    nl, en.
-6. On the device: save, play, overwrite (per decision 1), delete, cancel.
+6. On the device: save, play, an existing name (per decision 1), delete,
+   cancel.
