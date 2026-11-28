@@ -693,7 +693,8 @@ void TstBrowse::listFavouritesAreOptIn()
 {
     // Off by default: the library is not asked.
     startClient();
-    auto *m = new BrowseModel(this);
+    QScopedPointer<BrowseModel> m(new BrowseModel);
+    QVERIFY(!m->listFavourites());
     m->setClient(m_client);
     m->setKey(QStringLiteral("LocalMusic:bySection:Album/%2Flibrary%2Fv1%2FAlbums%3Fservice=LocalMusic"));
     m->load();
@@ -701,7 +702,6 @@ void TstBrowse::listFavouritesAreOptIn()
     QTest::qWait(300);
     QVERIFY(!browseKeys().contains(QStringLiteral("LocalMusic:")));
     QCOMPARE(m->favouritesKey(), QString());
-    delete m;
 }
 
 void TstBrowse::songListsGetNoFavourites()

@@ -102,9 +102,9 @@ public:
     QString query() const { return m_query; }
     void setQuery(const QString &query);
     bool root() const { return m_root; }
+    void setRoot(bool root);
     bool listFavourites() const { return m_listFavourites; }
     void setListFavourites(bool on);
-    void setRoot(bool root);
 
     bool ready() const { return m_ready; }
     bool loading() const { return m_inFlight != -1; }
