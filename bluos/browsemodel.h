@@ -66,6 +66,8 @@ public:
         FavouritesRole,
         ContextMenuKeyRole,  // the item's contextMenuKey, as sent
         ImagePathRole        // the item's image attribute, as sent (ImageRole is resolved)
+        // Subclass roles follow ImagePathRole: a new role goes last here, and
+        // the subclass's first role moves with it (src/qmlbrowsemodel.h).
     };
 
     // The library's favourites, as the Library menu names them (observed on

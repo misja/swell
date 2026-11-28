@@ -39,6 +39,7 @@ private slots:
     void rowActions();
     void parentActionsArePassedOn();
     void whatBrowsePageAsks();
+    void aStationWithoutAPresetActionOffersItsUrl();
     void favouritesAndUnreadRows();
     void letters();
     void moreLinks();
@@ -115,6 +116,16 @@ void TstQmlRuntime::initTestCase()
             return "<browse type=\"albums\">"
                    + album(0, "<item actionURL=\"/Add?album=0&amp;shuffle=1\" text=\"Shuffle\" type=\"add-shuffle\"/>")
                    + album(1) + "</browse>";
+        // Airable as measured (spec 008 H): the key carries preset_url, the
+        // menu no preset action; the second station has the player's own.
+        if (key == QLatin1String("Stations"))
+            return "<browse type=\"items\">"
+                   "<item contextMenuKey=\"Airable:CM/Airable-Item?URL=x&amp;preset_url=Airable%3Aradio%3Ax%2F42\""
+                   " image=\"http://images.example/42.png\" text=\"Station 42\" type=\"audio\">"
+                   "<contextMenu><item actionURL=\"/AddFavourite?url=x\" text=\"Favourite\" type=\"favourite-add\"/></contextMenu></item>"
+                   "<item contextMenuKey=\"TuneIn:CM/x?preset_url=TuneIn%3As1\" text=\"Station 1\" type=\"audio\">"
+                   "<contextMenu><item actionURL=\"/SetPreset?name=Station%201&amp;url=TuneIn%3As1\" text=\"Add preset\" type=\"preset\"/></contextMenu></item>"
+                   "</browse>";
         if (key == QLatin1String("Index"))
             return "<browse type=\"sections\">" + section("#", "1") + section("A", "2") + section("B", "3")
                     + "</browse>";
@@ -378,6 +389,29 @@ void TstQmlRuntime::whatBrowsePageAsks()
         QVERIFY2(m.changesFavourites(QLatin1String(type)), type);
     for (const char *type : { "add-now", "add-last", "preset", "favourite", "favourites-add" })
         QVERIFY2(!m.changesFavourites(QLatin1String(type)), type);
+}
+
+void TstQmlRuntime::aStationWithoutAPresetActionOffersItsUrl()
+{
+    Swell::QmlBrowseModel m;
+    m.setClient(m_players->client(m_players->currentId()));
+    m.setKey(QStringLiteral("Stations"));
+    m.load();
+    QTRY_VERIFY(m.ready());
+    const QVariantMap preset = m.data(m.index(0), Swell::QmlBrowseModel::PresetRole).toMap();
+    QCOMPARE(preset.value(QStringLiteral("url")).toString(), QStringLiteral("Airable%3Aradio%3Ax%2F42"));
+    QCOMPARE(preset.value(QStringLiteral("name")).toString(), QStringLiteral("Station 42"));
+    QCOMPARE(preset.value(QStringLiteral("image")).toString(), QStringLiteral("http://images.example/42.png"));
+    // The player's own action is offered instead.
+    QVERIFY(!m.data(m.index(1), Swell::QmlBrowseModel::PresetRole).isValid());
+    QCOMPARE(m.roleNames().value(Swell::QmlBrowseModel::PresetRole), QByteArray("preset"));
+    // A row not yet loaded (a letter list's placeholder) offers nothing.
+    Swell::QmlBrowseModel index;
+    index.setClient(m_players->client(m_players->currentId()));
+    index.setKey(QStringLiteral("Index"));
+    index.load();
+    QTRY_VERIFY(index.ready());
+    QVERIFY(!index.data(index.index(3), Swell::QmlBrowseModel::PresetRole).isValid());
 }
 
 void TstQmlRuntime::parentActionsArePassedOn()
