@@ -117,20 +117,11 @@ public:
     bool favouritesList() const { return m_key == QLatin1String(FavouritesKey); }
     int count() const { return rowCount(); }
 
-    // The context-menu types Swell understands (section 7.1, plus the
-    // observed add-shuffle and preset); other actions are not offered.
-    static bool knownAction(const QString &type);
     // The station URL in a context-menu key's preset_url parameter, as sent
     // (percent-encoded once), or empty: Airable items carry it, their menus
     // offer no preset action (measured, spec 008 H). Own code: the key's
     // format is the player's, not documented.
     static QString presetUrlOf(const QString &contextMenuKey);
-    // An action that starts playback (add-now, addAll-now, add-shuffle)
-    // rather than adding to the queue or changing a favourite.
-    Q_INVOKABLE bool startsPlayback(const QString &type) const;
-    // The context-menu action types that add or remove a favourite (API v1.7
-    // §7.1: favourite-add, favourite-delete).
-    Q_INVOKABLE bool changesFavourites(const QString &type) const;
 
     // A sectioned list loads the letters of the rows on screen: the view
     // reports the rows it shows (Qt 5.6 views expose no visible range).

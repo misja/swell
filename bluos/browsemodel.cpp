@@ -33,29 +33,6 @@ BrowseModel::BrowseModel(QObject *parent)
     connect(this, &QAbstractItemModel::rowsRemoved, this, &BrowseModel::countChanged);
 }
 
-bool BrowseModel::knownAction(const QString &type)
-{
-    static const QStringList known = {
-        QStringLiteral("add-now"), QStringLiteral("add-next"), QStringLiteral("add-last"),
-        QStringLiteral("addAll-now"), QStringLiteral("addAll-next"), QStringLiteral("addAll-last"),
-        QStringLiteral("add-shuffle"), QStringLiteral("favourite-add"), QStringLiteral("favourite-delete"),
-        // Not in the API's list; the NAD sends it on stations (spec 008).
-        QStringLiteral("preset"),
-    };
-    return known.contains(type);
-}
-
-bool BrowseModel::startsPlayback(const QString &type) const
-{
-    return type == QLatin1String("add-now") || type == QLatin1String("addAll-now")
-            || type == QLatin1String("add-shuffle");
-}
-
-bool BrowseModel::changesFavourites(const QString &type) const
-{
-    return type == QLatin1String("favourite-add") || type == QLatin1String("favourite-delete");
-}
-
 bool BrowseModel::favouriteAlbums() const
 {
     return m_favouritesKey.startsWith(QLatin1String("LocalMusic:Album/"));
@@ -139,14 +116,11 @@ int BrowseModel::firstRow(int segment) const
     return row;
 }
 
+// Every action of the item's menu, as the player sends it; which ones are
+// offered is the app's choice (CONTRIBUTING.md, "Code").
 QList<BrowseAction> BrowseModel::actionsOf(const BrowseItem &item)
 {
-    QList<BrowseAction> list;
-    for (const BrowseAction &a : item.actions) {
-        if (knownAction(a.type))
-            list.append(a);
-    }
-    return list;
+    return item.actions;
 }
 
 QString BrowseModel::presetUrlOf(const QString &contextMenuKey)

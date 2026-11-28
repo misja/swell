@@ -21,6 +21,14 @@ class QmlBrowseModel : public BluOS::BrowseModel
 
 public:
     explicit QmlBrowseModel(QObject *parent = nullptr);
+    // The context-menu types the pages offer (API v1.7 §7.1, plus the
+    // observed add-shuffle and preset); the model passes on all of them.
+    static bool offered(const QString &type);
+    // An action that starts playback (add-now, addAll-now, add-shuffle)
+    // rather than adding to the queue or changing a favourite.
+    Q_INVOKABLE bool startsPlayback(const QString &type) const;
+    // The action types that add or remove a favourite (API v1.7 §7.1).
+    Q_INVOKABLE bool changesFavourites(const QString &type) const;
 
     // ActionsRole as [{ "type", "text", "url" }, ...]; other roles as given.
     QVariant data(const QModelIndex &index, int role) const override;

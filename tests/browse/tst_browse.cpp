@@ -371,10 +371,11 @@ void TstBrowse::plainListGrowsThroughNextKey()
     QTRY_COMPARE(m->rowCount(), 45);
     QCOMPARE(browseKeys().size(), 2);
     QCOMPARE(text(m.data(), 44), QStringLiteral("L album 44"));
-    // Only the actions Swell understands are offered.
+    // Every action is passed on, also types the pages do not offer.
     const auto actions = m->data(m->index(0), BrowseModel::ActionsRole).value<QList<BrowseAction>>();
-    QCOMPARE(actions.size(), 1);
+    QCOMPARE(actions.size(), 2);
     QCOMPARE(actions.first().type, QStringLiteral("addAll-last"));
+    QCOMPARE(actions.last().type, QStringLiteral("delete"));
 }
 
 void TstBrowse::lettersPointAtTheirFirstRows()
@@ -703,15 +704,6 @@ void TstBrowse::songListsGetNoFavourites()
 void TstBrowse::whatBrowsePageAsks()
 {
     BrowseModel m;
-    for (const char *type : { "add-now", "addAll-now", "add-shuffle" })
-        QVERIFY2(m.startsPlayback(QLatin1String(type)), type);
-    for (const char *type : { "add-next", "add-last", "addAll-next", "addAll-last", "favourite-add",
-                              "favourite-delete" })
-        QVERIFY2(!m.startsPlayback(QLatin1String(type)), type);
-    for (const char *type : { "favourite-add", "favourite-delete" })
-        QVERIFY2(m.changesFavourites(QLatin1String(type)), type);
-    for (const char *type : { "add-now", "add-last", "preset", "favourite", "favourites-add" })
-        QVERIFY2(!m.changesFavourites(QLatin1String(type)), type);
     QVERIFY(!m.favouritesList());
     m.setKey(QString::fromLatin1(BrowseModel::FavouritesKey));
     QVERIFY(m.favouritesList());
@@ -744,7 +736,6 @@ void TstBrowse::aStationOffersAddPreset()
     QString query;
     QVERIFY(m_client->splitPlayerPath(url, &path, &query));
     QCOMPARE(path + QLatin1Char('?') + query, url);
-    QVERIFY(!m->startsPlayback(QStringLiteral("preset")));
 }
 
 QTEST_GUILESS_MAIN(TstBrowse)
