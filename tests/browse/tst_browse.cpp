@@ -8,6 +8,7 @@
 
 #include "browsemodel.h"
 #include "client.h"
+#include "qmlbrowsemodel.h"
 #include "fakeplayer.h"
 
 using namespace BluOS;
@@ -59,6 +60,7 @@ private slots:
 private:
     void startClient();
     BrowseModel *open(const QString &key, bool root = false, const QString &query = QString());
+    Swell::QmlBrowseModel *openQml(const QString &key);
     QString text(BrowseModel *m, int row);
     QStringList browseKeys();
 
@@ -208,6 +210,15 @@ BrowseModel *TstBrowse::open(const QString &key, bool root, const QString &query
     m->setKey(key);
     m->setRoot(root);
     m->setQuery(query);
+    m->load();
+    return m;
+}
+
+Swell::QmlBrowseModel *TstBrowse::openQml(const QString &key)
+{
+    auto *m = new Swell::QmlBrowseModel(this);
+    m->setClient(m_client);
+    m->setKey(key);
     m->load();
     return m;
 }
@@ -605,18 +616,27 @@ void TstBrowse::presetUrlOfAKey()
 void TstBrowse::aStationWithoutAPresetActionOffersItsUrl()
 {
     startClient();
-    QScopedPointer<BrowseModel> m(open(QStringLiteral("AirableStations")));
+    // The library passes the key and the image on as sent; the app builds the
+    // preset from them.
+    QScopedPointer<BrowseModel> base(open(QStringLiteral("AirableStations")));
+    QTRY_VERIFY(base->ready());
+    QVERIFY(base->data(base->index(0), BrowseModel::ContextMenuKeyRole).toString()
+            .startsWith(QLatin1String("Airable:CM/Airable-Item?")));
+    QCOMPARE(base->data(base->index(0), BrowseModel::ImagePathRole).toString(),
+             QStringLiteral("http://images.example/42.png"));
+    QScopedPointer<Swell::QmlBrowseModel> m(openQml(QStringLiteral("AirableStations")));
     QTRY_VERIFY(m->ready());
-    const QVariantMap preset = m->data(m->index(0), BrowseModel::PresetRole).toMap();
+    const QVariantMap preset = m->data(m->index(0), Swell::QmlBrowseModel::PresetRole).toMap();
     QCOMPARE(preset.value(QStringLiteral("url")).toString(), QStringLiteral("Airable%3Aradio%3Ax%2F42"));
     QCOMPARE(preset.value(QStringLiteral("name")).toString(), QStringLiteral("Station 42"));
     QCOMPARE(preset.value(QStringLiteral("image")).toString(), QStringLiteral("http://images.example/42.png"));
     // The player's own action is offered instead, once.
-    QVERIFY(!m->data(m->index(1), BrowseModel::PresetRole).isValid());
+    QVERIFY(!m->data(m->index(1), Swell::QmlBrowseModel::PresetRole).isValid());
+    QCOMPARE(m->roleNames().value(Swell::QmlBrowseModel::PresetRole), QByteArray("preset"));
     // A row not yet loaded (a letter list's placeholder) offers nothing.
-    QScopedPointer<BrowseModel> index(open(QStringLiteral("Index")));
+    QScopedPointer<Swell::QmlBrowseModel> index(openQml(QStringLiteral("Index")));
     QTRY_VERIFY(index->ready());
-    QVERIFY(!index->data(index->index(3), BrowseModel::PresetRole).isValid());
+    QVERIFY(!index->data(index->index(3), Swell::QmlBrowseModel::PresetRole).isValid());
 }
 
 void TstBrowse::playPathsGoThroughTheGateOrAreRefused()

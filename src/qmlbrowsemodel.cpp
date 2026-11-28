@@ -13,6 +13,8 @@ QmlBrowseModel::QmlBrowseModel(QObject *parent) : BluOS::BrowseModel(parent)
 
 QVariant QmlBrowseModel::data(const QModelIndex &index, int role) const
 {
+    if (role == PresetRole)
+        return preset(index);
     // The base also reads rows in view; keep its results, convert only the type.
     const QVariant value = BluOS::BrowseModel::data(index, role);
     if (role != ActionsRole || value.userType() != qMetaTypeId<QList<BluOS::BrowseAction>>())
@@ -28,6 +30,30 @@ QVariant QmlBrowseModel::data(const QModelIndex &index, int role) const
         list.append(m);
     }
     return list;
+}
+
+QHash<int, QByteArray> QmlBrowseModel::roleNames() const
+{
+    QHash<int, QByteArray> names = BluOS::BrowseModel::roleNames();
+    names.insert(PresetRole, "preset");
+    return names;
+}
+
+QVariant QmlBrowseModel::preset(const QModelIndex &index) const
+{
+    if (!BluOS::BrowseModel::data(index, LoadedRole).toBool())
+        return QVariant();
+    const auto actions = BluOS::BrowseModel::data(index, ActionsRole).value<QList<BluOS::BrowseAction>>();
+    for (const BluOS::BrowseAction &a : actions) {
+        if (a.type == QLatin1String("preset"))
+            return QVariant();   // the player's own action is offered
+    }
+    const QString url = presetUrlOf(BluOS::BrowseModel::data(index, ContextMenuKeyRole).toString());
+    if (url.isEmpty())
+        return QVariant();
+    return QVariantMap { { QStringLiteral("url"), url },
+                         { QStringLiteral("name"), BluOS::BrowseModel::data(index, TextRole) },
+                         { QStringLiteral("image"), BluOS::BrowseModel::data(index, ImagePathRole) } };
 }
 
 bool QmlBrowseModel::offered(const QString &type)

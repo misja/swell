@@ -64,7 +64,8 @@ public:
         SectionRole,
         LoadedRole,
         FavouritesRole,
-        PresetRole       // {url, name, image} to add as a preset, or empty
+        ContextMenuKeyRole,  // the item's contextMenuKey, as sent
+        ImagePathRole        // the item's image attribute, as sent (ImageRole is resolved)
     };
 
     // The library's favourites, as the Library menu names them (observed on
