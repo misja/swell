@@ -31,6 +31,9 @@ private slots:
     void aWindowReadAfterASaveReloadsOnce();
     void aWindowDroppedDuringAnOwnEditLoadsAfterIt();
     void aChangeDuringAnOwnEditIsHandledAfterIt();
+    void clearDuringASaveLag();
+    void inactiveDuringASaveLag();
+    void failedAdoptionDuringASaveLagReloadsOnce();
     void staleRemoveIsRefused();
     void removalByAnotherControllerIsRefused();
     void twoRemovesRunOneAfterTheOther();
@@ -121,6 +124,8 @@ void TstQueue::init()
         }
         return xml + "</playlist>";
     });
+    // /Delete as measured (spec 002): the id rises. The status pid follows
+    // within 1-3 s on the NAD (#96); here only when a test calls setStatus().
     m_player->handle(QStringLiteral("/Delete"), [this](const QUrlQuery &q) {
         const int id = q.queryItemValue(QStringLiteral("id")).toInt();
         if (id >= 0 && id < m_queue.size())
@@ -232,7 +237,8 @@ void TstQueue::setStatus(int song)
 
 // A save by any controller, as measured on the NAD C 379 (#96, 2026-11-30):
 // the queue id rises; /Status keeps its pid and etag until the next play or
-// pause (setStatus() here). Invented: nothing else, e.g. a skip, brings it.
+// pause (setStatus() here). Not measured: whether a skip or volume change
+// brings it too.
 void TstQueue::saved()
 {
     ++m_pid;
@@ -431,7 +437,79 @@ void TstQueue::startedDuringASaveLagDoesNotReloadAgain()
     m_client->removeQueueEntry(3, q->pid(), q->identityAt(3));
     QTRY_COMPARE(q->length(), 299);
     QCOMPARE(refused.size(), 0);
+    // The status still names the queue from before the save, numbered before
+    // the delete: its song does not move the marker back.
+    QTest::qWait(1500);
+    QCOMPARE(q->currentIndex(), 4);
     QCOMPARE(reloads.size(), 0);
+}
+
+void TstQueue::clearDuringASaveLag()
+{
+    setStatus(5);
+    saved();
+    startClient();
+    QueueModel *q = m_client->queue();
+    q->setActive(true);
+    QTRY_COMPARE(q->length(), 300);
+    QTRY_VERIFY(!q->loading());
+    QSignalSpy reloads(q, &QueueModel::reloaded);
+    m_client->clearQueue();
+    QTRY_COMPARE(q->length(), 0);
+    QCOMPARE(q->currentIndex(), -1);
+    const int reads = m_player->requests(QStringLiteral("/Playlist")).size();
+    setStatus(0);   // the status reports the cleared queue
+    QTest::qWait(1500);
+    QCOMPARE(m_player->requests(QStringLiteral("/Playlist")).size(), reads);
+    QCOMPARE(reloads.size(), 0);
+}
+
+void TstQueue::inactiveDuringASaveLag()
+{
+    startClient();
+    QueueModel *q = m_client->queue();
+    q->setActive(true);
+    QTRY_COMPARE(q->length(), 300);
+    QTRY_VERIFY(!q->loading());
+    q->setActive(false);
+    saved();
+    QTest::qWait(1500);
+    const int reads = m_player->requests(QStringLiteral("/Playlist")).size();
+    QSignalSpy resets(q, &QAbstractItemModel::modelReset);
+    q->setActive(true);
+    QTest::qWait(1500);
+    QCOMPARE(m_player->requests(QStringLiteral("/Playlist")).size(), reads);
+    QCOMPARE(resets.size(), 0);
+}
+
+void TstQueue::failedAdoptionDuringASaveLagReloadsOnce()
+{
+    setStatus(0);
+    saved();
+    startClient();
+    QueueModel *q = m_client->queue();
+    q->setActive(true);
+    QTRY_COMPARE(title(3), QStringLiteral("Track 3"));
+    QTRY_VERIFY(!q->loading());
+    // Another controller adds a track right after our delete is answered.
+    m_player->delay(QStringLiteral("/Playlist"), 600);
+    m_player->handle(QStringLiteral("/Delete"), [this](const QUrlQuery &query) {
+        m_queue.removeAt(query.queryItemValue(QStringLiteral("id")).toInt());
+        ++m_pid;
+        QTimer::singleShot(100, this, [this]() {
+            m_queue.prepend(QStringLiteral("Foreign"));
+            ++m_pid;
+            setStatus(0);
+        });
+        return QByteArray("<deleted>2</deleted>");
+    });
+    m_client->removeQueueEntry(2, q->pid(), q->identityAt(2));
+    QTRY_COMPARE_WITH_TIMEOUT(title(0), QStringLiteral("Foreign"), 8000);
+    QTest::qWait(2500);
+    int firstWindowReads = 0;
+    for (const auto &r : m_player->requests(QStringLiteral("/Playlist")))
+        firstWindowReads += r.target == QByteArray("/Playlist?start=0&end=49") ? 1 : 0;
+    QCOMPARE(firstWindowReads, 2);
 }
 
 void TstQueue::aWindowReadAfterASaveReloadsOnce()

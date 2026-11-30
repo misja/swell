@@ -67,6 +67,14 @@ sha256 9da4a081b929dc681fc7d425359fb84283ceca0bd58f705e46a488ab281cfcae.
   of a reload already has a newer id than the status poll, one more reload
   follows until the poll catches up. Gone since #96 (2026-11-30): a status
   `pid` counts as a change only when it differs from the previous status.
+- #96 (2026-11-30): a save leaves the status `pid` behind the queue id
+  (measured). Tests on the double for each end state in spec 002; mutation
+  checks: the old change rule fails 4 tests, dropping a reply with another id
+  instead of reading again fails 2, not asking again for a window dropped
+  during an own edit fails 1. Accepted residual: when another controller's
+  change reaches the window read before the status, the current marker can
+  follow the previous queue's `song` until the status follows (measured
+  1-3 s).
 
 ## Device check (the maintainer), 0.2.0-4, 2026-11-06
 

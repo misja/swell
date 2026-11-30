@@ -229,6 +229,7 @@ void QueueModel::reload()
     m_failed.clear();
     m_wanted = -1;
     m_inFlight = -1;
+    m_heldWindow = -1;
     m_awaitingFirst = true;
     m_known = false;
     setLength(0);
@@ -247,6 +248,10 @@ void QueueModel::resetTo(const QString &pid, int length)
     m_stale = false;
     m_known = true;
     setLength(length);
+    if (m_current >= m_rows.size()) {
+        m_current = -1;
+        emit currentChanged();
+    }
     emit lengthChanged();
     emit loadingChanged();
     if (m_awaitingFirst) {
