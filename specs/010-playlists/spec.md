@@ -43,6 +43,24 @@ to delete a saved playlist again.
   - A name with `&`, `#` and `é` is stored as entered; the inline `delete`
     URL carries it percent-encoded (`/Delete?name=<pct>&service=BluOS`) and
     deletes it (23:02).
+  - 2026-11-30 21:13–21:14 (queue of 8, paused, no playlists before; the
+    throwaway playlists removed afterwards, queue and state unchanged):
+    - With no playlist, `/Browse?key=BluOS:&withContextMenuItems=1` → 200,
+      `<browse serviceName="BluOS" type="playlists">` without items;
+      `/Playlists` → `<playlists service="BluOS"></playlists>`.
+    - `/Playlists` lists each playlist as `<name image="…">text</name>` in
+      `<playlists service="BluOS">`; the text is the name as stored (`&amp;`
+      for `&`; `#`, `é` as UTF-8). In `/Browse` the name is form-encoded in
+      `browseKey`, `contextMenuKey`, `playURL` and the menu's action URLs
+      (`+` for a space, `%26`, `%23`, `%C3%A9`).
+    - Names are compared exactly after trimming: a name differing only in
+      case (also `é`/`É`) or by a double inner space is a separate
+      playlist; a leading or trailing space added no playlist (with the
+      same queue, not told apart whether it replaced or was ignored).
+    - Each save raised the `/Playlist` id (77 → 81 after four saves) and set
+      the queue's `name` attribute to the saved name. `/Status` kept its
+      `pid` (75) and etag throughout (until 21:13:49); not measured when it
+      follows.
   - `delete` was not seen in other inline menus (23:02, first item at each
     level, three levels deep): Library root, sections and artist lists;
     Radio; Radio Paradise; TuneIn. Album and track menus were not reached.
@@ -81,7 +99,7 @@ applied below (handoff, swell-review-76).
   `<error>`, an HTTP error or no answer → `commandFailed`.
 - `Client::fetchPlaylistNames()` reads `/Playlists` (API v1.7) and reports
   the names, for the replace warning. Its parser follows the measured reply
-  (to measure, see Open).
+  (`<name>` elements of `<playlists>`, 2026-11-30).
 - Deleting needs nothing new: `runAction` sends the player's `delete` URL.
 
 ### App (`src/`, `qml/`)
@@ -100,7 +118,8 @@ applied below (handoff, swell-review-76).
 - `SavePlaylistDialog.qml` on the pattern of the preset rename dialog
   (`Dialog`, `DialogHeader`, `TextField`, `EnterKey`): only a non-empty
   trimmed name can be accepted. When the name equals an existing playlist's
-  (exact, trimmed), a label says that playlist is replaced. The names come
+  (exact, trimmed: as the player compares, measured 2026-11-30), a label
+  says that playlist is replaced. The names come
   from `fetchPlaylistNames` when the dialog opens.
 - `queueSaved` → a notice "Saved as %1".
 - The queue's `id` rises after a save; `QueueModel` reads it again as for
@@ -121,16 +140,17 @@ applied below (handoff, swell-review-76).
 | Delete, remorse runs out | the `delete` URL | list read again, playlist gone |
 | Delete, remorse cancelled | nothing | unchanged |
 | Delete fails | the `delete` URL | failure notice; list unchanged |
-| Last playlist deleted | the `delete` URL | the player's answer for the empty `BluOS:` list (to measure); the Music root keeps its Playlists row until Music is opened again |
+| Last playlist deleted | the `delete` URL | the list read again is empty (measured: `type="playlists"` without items); the Music root keeps its Playlists row until Music is opened again |
 | Names cannot be read | `/Playlists` fails | no warning; saving still possible |
 
-## Open (to measure before building)
+## Open
 
-- `/Playlists` with at least one playlist, including a name with special
-  characters: the parser follows it.
-- The `BluOS:` list once the last playlist is gone.
-- Whether the player matches names ignoring case or spaces. Until measured,
-  the warning uses an exact trimmed match: an open risk.
+- After a save the `/Playlist` id rises but `/Status` keeps its `pid` and
+  etag (measured 2026-11-30, see Facts). `QueueModel` compares the two
+  (`bluos/queuemodel.cpp`), so the "reads it again as for any id change"
+  line above does not hold as written. To decide with the maintainer before
+  building: what Swell does after its own save, and whether to measure
+  when `/Status` follows.
 
 ## Out of scope
 
