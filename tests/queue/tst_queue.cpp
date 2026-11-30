@@ -25,7 +25,12 @@ private slots:
     void reopeningAnUnchangedQueueKeepsTheRows();
     void firstReadFailedWhileOffScreenIsRetriedOnReopen();
     void failedReadIsRetried();
-    void lateReplyWithAnOldIdIsIgnored();
+    void aReplyWithAnotherIdReloads();
+    void aSavedQueueWithAllRowsLoadedIsKept();
+    void startedDuringASaveLagDoesNotReloadAgain();
+    void aWindowReadAfterASaveReloadsOnce();
+    void aWindowDroppedDuringAnOwnEditLoadsAfterIt();
+    void aChangeDuringAnOwnEditIsHandledAfterIt();
     void staleRemoveIsRefused();
     void removalByAnotherControllerIsRefused();
     void twoRemovesRunOneAfterTheOther();
@@ -69,6 +74,7 @@ private slots:
 private:
     void startClient();
     void setStatus(int song);
+    void saved();
     QByteArray playlistState() const;
     QString title(int row);
 
@@ -224,6 +230,14 @@ void TstQueue::setStatus(int song)
                         + QByteArray::number(m_repeat) + "</repeat></status>");
 }
 
+// A save by any controller, as measured on the NAD C 379 (#96, 2026-11-30):
+// the queue id rises; /Status keeps its pid and etag until the next play or
+// pause (setStatus() here). Invented: nothing else, e.g. a skip, brings it.
+void TstQueue::saved()
+{
+    ++m_pid;
+}
+
 void TstQueue::startClient()
 {
     m_client = new Client(m_nam, QStringLiteral("127.0.0.1"), m_player->port());
@@ -355,7 +369,7 @@ void TstQueue::failedReadIsRetried()
     QVERIFY(q->known());
 }
 
-void TstQueue::lateReplyWithAnOldIdIsIgnored()
+void TstQueue::aReplyWithAnotherIdReloads()
 {
     startClient();
     QueueModel *q = m_client->queue();
@@ -363,17 +377,124 @@ void TstQueue::lateReplyWithAnOldIdIsIgnored()
     QTRY_COMPARE(q->length(), 300);
     QTRY_VERIFY(!q->loading());
     // The queue is replaced while a window read is under way; the reply
-    // already carries the new id, but the status poll has not told us yet.
+    // already carries the new id before the status poll tells.
     m_player->delay(QStringLiteral("/Playlist"), 300);
     q->data(q->index(120), QueueModel::TitleRole);
     m_queue = QStringList({ QStringLiteral("New A") });
     ++m_pid;
-    QTRY_VERIFY(q->loading());
-    QTRY_VERIFY(!q->loading());
-    QCOMPARE(q->length(), 300);
-    QCOMPARE(q->data(q->index(120), QueueModel::LoadedRole).toBool(), false);
-    setStatus(0);   // now the pid change resets the list
     QTRY_COMPARE(q->length(), 1);
+    QCOMPARE(q->pid(), QString::number(m_pid));
+    QSignalSpy reloads(q, &QueueModel::reloaded);
+    setStatus(0);   // the poll reports the id the rows already have
+    QTest::qWait(600);
+    QCOMPARE(reloads.size(), 0);
+}
+
+void TstQueue::aSavedQueueWithAllRowsLoadedIsKept()
+{
+    m_queue = m_queue.mid(0, 8);
+    startClient();
+    QueueModel *q = m_client->queue();
+    q->setActive(true);
+    QTRY_COMPARE(title(7), QStringLiteral("Track 7"));
+    QTRY_VERIFY(!q->loading());
+    QSignalSpy resets(q, &QAbstractItemModel::modelReset);
+    const int reads = m_player->requests(QStringLiteral("/Playlist")).size();
+    saved();
+    QTest::qWait(3500);   // three long-poll timeouts with the same status
+    QCOMPARE(m_player->requests(QStringLiteral("/Playlist")).size(), reads);
+    QCOMPARE(resets.size(), 0);
+    QCOMPARE(q->currentIndex(), 0);
+    setStatus(0);   // play or pause: the status takes the new id
+    QTRY_COMPARE(q->pid(), QString::number(m_pid));
+    QTest::qWait(600);
+    QVERIFY(m_player->requests(QStringLiteral("/Playlist")).size() <= reads + 1);
+}
+
+void TstQueue::startedDuringASaveLagDoesNotReloadAgain()
+{
+    setStatus(5);
+    saved();   // the app starts while the status still has the old pid
+    startClient();
+    QueueModel *q = m_client->queue();
+    q->setActive(true);
+    QTRY_COMPARE(q->length(), 300);
+    QTRY_VERIFY(!q->loading());
+    QCOMPARE(q->pid(), QString::number(m_pid));
+    QSignalSpy reloads(q, &QueueModel::reloaded);
+    const int reads = m_player->requests(QStringLiteral("/Playlist")).size();
+    QTest::qWait(3500);   // three long-poll timeouts
+    QCOMPARE(reloads.size(), 0);
+    QCOMPARE(m_player->requests(QStringLiteral("/Playlist")).size(), reads);
+    QCOMPARE(q->currentIndex(), 5);
+    QSignalSpy refused(m_client, &Client::removeRefused);
+    m_client->removeQueueEntry(3, q->pid(), q->identityAt(3));
+    QTRY_COMPARE(q->length(), 299);
+    QCOMPARE(refused.size(), 0);
+    QCOMPARE(reloads.size(), 0);
+}
+
+void TstQueue::aWindowReadAfterASaveReloadsOnce()
+{
+    startClient();
+    QueueModel *q = m_client->queue();
+    q->setActive(true);
+    QTRY_COMPARE(title(0), QStringLiteral("Track 0"));
+    QTRY_VERIFY(!q->loading());
+    QSignalSpy reloads(q, &QueueModel::reloaded);
+    saved();
+    q->data(q->index(120), QueueModel::TitleRole);
+    QTRY_COMPARE(q->pid(), QString::number(m_pid));
+    QTRY_COMPARE(title(120), QStringLiteral("Track 120"));
+    QTest::qWait(1500);
+    QCOMPARE(reloads.size(), 1);
+    setStatus(0);   // the status catches up: the rows have that id already
+    QTest::qWait(600);
+    QCOMPARE(reloads.size(), 1);
+}
+
+void TstQueue::aWindowDroppedDuringAnOwnEditLoadsAfterIt()
+{
+    startClient();
+    QueueModel *q = m_client->queue();
+    q->setActive(true);
+    QTRY_COMPARE(title(0), QStringLiteral("Track 0"));
+    QTRY_VERIFY(!q->loading());
+    QSignalSpy reloads(q, &QueueModel::reloaded);
+    QSignalSpy resets(q, &QAbstractItemModel::modelReset);
+    // An own edit settles; the player already has its new id.
+    q->setHoldPid(true);
+    ++m_pid;
+    const int reads = m_player->requests(QStringLiteral("/Playlist")).size();
+    q->data(q->index(120), QueueModel::TitleRole);
+    QTRY_COMPARE(m_player->requests(QStringLiteral("/Playlist")).size(), reads + 1);
+    QTRY_VERIFY(!q->loading());
+    QCOMPARE(q->data(q->index(120), QueueModel::LoadedRole).toBool(), false);
+    q->adopt(QString::number(m_pid));
+    q->setHoldPid(false);
+    QTRY_COMPARE(title(120), QStringLiteral("Track 120"));
+    QCOMPARE(reloads.size(), 0);
+    QCOMPARE(resets.size(), 0);
+}
+
+void TstQueue::aChangeDuringAnOwnEditIsHandledAfterIt()
+{
+    startClient();
+    QueueModel *q = m_client->queue();
+    q->setActive(true);
+    QTRY_COMPARE(q->length(), 300);
+    QTRY_VERIFY(!q->loading());
+    QSignalSpy reloads(q, &QueueModel::reloaded);
+    q->setHoldPid(true);
+    m_queue = QStringList({ QStringLiteral("New A"), QStringLiteral("New B") });
+    m_pid += 5;   // another controller replaced the queue
+    setStatus(0);
+    QTest::qWait(1500);
+    QCOMPARE(reloads.size(), 0);
+    QCOMPARE(q->length(), 300);
+    q->setHoldPid(false);
+    QTRY_COMPARE(q->length(), 2);
+    QCOMPARE(reloads.size(), 1);
 }
 
 void TstQueue::staleRemoveIsRefused()
