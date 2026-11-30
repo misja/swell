@@ -222,6 +222,10 @@ void QueueModel::reload()
     ++m_generation;  // replies of earlier requests are ignored
     // Taken from the first reply: the status poll may not have caught up.
     m_pid.clear();
+    // The rows are read anew: a status change up to now is in them.
+    if (!m_client->status().pid.isEmpty()) {
+        m_statusPid = m_client->status().pid;
+    }
     m_failed.clear();
     m_wanted = -1;
     m_inFlight = -1;
