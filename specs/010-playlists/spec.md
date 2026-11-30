@@ -64,9 +64,10 @@ to delete a saved playlist again.
   - `delete` was not seen in other inline menus (23:02, first item at each
     level, three levels deep): Library root, sections and artist lists;
     Radio; Radio Paradise; TuneIn. Album and track menus were not reached.
-- **azzurro** (jzbz/azzurro 6852dc7): the same `/Save` and `/Delete` shapes
-  (`docs/protocol.md`, "Saved playlists have no id"); renaming or editing a
-  playlist is offered nowhere by the player.
+  - 2026-12-01 (a queue of 9 from 2 albums, its first entry from the other
+    album, saved under a new name by another controller): the playlist's
+    `image` in `/Playlists` is the `/Artwork` URL of the queue's first entry
+    at the save, not of the album most entries come from.
 - **Swell today:**
   - Music already shows a playlist with play, shuffle and add, from the
     inline menu (`bluos/client.cpp:247`, `bluos/xml.cpp:233-242`).
@@ -122,8 +123,8 @@ applied below (handoff, swell-review-76).
   says that playlist is replaced. The names come
   from `fetchPlaylistNames` when the dialog opens.
 - `queueSaved` → a notice "Saved as %1".
-- The queue's `id` rises after a save; `QueueModel` reads it again as for
-  any id change. Checked on the device that the list does not jump.
+- The queue's `id` rises after a save; `QueueModel` handles it as spec 002
+  describes (#96). Checked on the device that the list does not jump.
 - Strings in de, nl and en: "Save as playlist", "Name", the replace
   warning, "Saved as %1", "Delete".
 
@@ -145,12 +146,9 @@ applied below (handoff, swell-review-76).
 
 ## Open
 
-- After a save the `/Playlist` id rises but `/Status` keeps its `pid` and
-  etag (measured 2026-11-30, see Facts). `QueueModel` compares the two
-  (`bluos/queuemodel.cpp`), so the "reads it again as for any id change"
-  line above does not hold as written. To decide with the maintainer before
-  building: what Swell does after its own save, and whether to measure
-  when `/Status` follows.
+- After a save the `/Playlist` id rises while `/Status` keeps its `pid`
+  until the next play or pause (measured, #96; spec 002). The queue model
+  handling this is #96; this feature builds on it.
 
 ## Out of scope
 
