@@ -50,24 +50,32 @@ repeat.
 
 - **Reading the queue:** `/Playlist?start=&end=` in windows of 50, never the
   whole queue in one request (API v1.7 §5.1). `length` is the whole queue, and
-  `id` equals `/Status` `pid`.
+  `id` is the queue's version. `/Status` `pid` is the same id, except after a
+  save: then `pid` stays behind until the next play or pause (measured, #96).
   - The list has the full length from the start. Rows not yet loaded are
     placeholders, and the window the list shows is loaded. The window around
     the current entry loads first.
-  - A window reply with a different `id` is ignored. A different `length`
-    resets the list.
+  - A window reply with a different `id` than the rows' reads the queue
+    again, once. While Swell's own delete or move settles such a reply is
+    the edit's new id: it is dropped and the window is read again after the
+    edit. A different `length` resets the list.
   - Reads get a longer deadline, because the player answers only after it has
     served cover art (azzurro observation).
   - A failed read leaves the rows as placeholders. They are retried when shown
     again, and no error is reported.
-- **Refresh:** a `pid` change in `/Status` that Swell did not cause (a new,
-  changed or cleared queue) resets the list. Reopening the page keeps the
+- **Refresh:** a change of `/Status` `pid` that Swell did not cause (a new,
+  changed or cleared queue) resets the list. It is a change from the
+  previous status, not a difference from the rows' id: a `pid` that stays
+  behind after a save is no change. A change reported while Swell's own edit
+  settles is handled after it. Reopening the page keeps the
   rows when the id is unchanged, because the id changes on every
   modification (fix after the maintainer's device report of a flash on every open,
   2026-11-06).
   `/Clear` replies with the new empty queue.
-- **Current entry:** `/Status` `song` is the current position, and `pid` the
-  queue identity. With `streamUrl` present the queue is not the source (§2.1).
+- **Current entry:** `/Status` `song` is the current position, numbered as
+  the queue `pid` names. It is taken when `pid` is the rows' id, or when
+  `pid` has not changed since the rows were read and Swell has not edited
+  them since. With `streamUrl` present the queue is not the source (§2.1).
 - **Removing safely:** the queue id changes on every modification, including
   a delete (§2.1, §5.1; observed on the NAD C 379 on 2026-11-06, where
   azzurro's note said otherwise). Positions shift after a delete. A remove
@@ -112,7 +120,11 @@ repeat.
 2. **Fixture tests:**
    - windowed reads that load the current window first;
    - a reset on a `pid` change and on a `length` change;
-   - a late reply with an old `id` is ignored;
+   - a reply with another `id` reads the queue again once; after a save
+     (status `pid` behind): no reload while all rows are loaded, none on
+     repeated status replies, the current entry kept, removes allowed;
+     a window dropped during an own edit and a change reported during it
+     are handled after it;
    - a failed read is retried;
    - a remove with a stale `pid` or row identity is refused, with no delete
      sent, also after another controller changed the queue;
@@ -143,6 +155,11 @@ repeat.
   two quick removes both go through, the input line and dimmed marker work.
 - Not checked: the plural with a locale that has no Swell translation.
 
+- Measured 2026-11-30 (NAD C 379, BluOS 4.18.26, #96): `/Save` raises the
+  queue id; `/Status` keeps `pid` and etag, paused and playing, until the
+  next play or pause; add, delete and move bring `pid` along within 1–3 s,
+  also while paused. The test double models only the save; anything else
+  that might leave `pid` behind is not modelled.
 - API v1.7 §5 and §4.1 were read on 2026-11-06.
 - Assumption: `time` and `image` are present on most services (azzurro
   observation). Rows work without them.
