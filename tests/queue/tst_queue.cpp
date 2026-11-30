@@ -470,10 +470,12 @@ void TstQueue::aWindowDroppedDuringAnOwnEditLoadsAfterIt()
     QTRY_COMPARE(m_player->requests(QStringLiteral("/Playlist")).size(), reads + 1);
     QTRY_VERIFY(!q->loading());
     QCOMPARE(q->data(q->index(120), QueueModel::LoadedRole).toBool(), false);
+    QTRY_VERIFY(!q->loading());   // data() above asked once more, also dropped
+    const int dropped = m_player->requests(QStringLiteral("/Playlist")).size();
     q->adopt(QString::number(m_pid));
     q->setHoldPid(false);
     // Asked again by the model itself: a view does not ask for rows it shows.
-    QTRY_COMPARE(m_player->requests(QStringLiteral("/Playlist")).size(), reads + 2);
+    QTRY_COMPARE(m_player->requests(QStringLiteral("/Playlist")).size(), dropped + 1);
     QTRY_COMPARE(title(120), QStringLiteral("Track 120"));
     QCOMPARE(reloads.size(), 0);
     QCOMPARE(resets.size(), 0);
