@@ -68,11 +68,21 @@ to delete a saved playlist again.
     album, saved under a new name by another controller): the playlist's
     `image` in `/Playlists` is the `/Artwork` URL of the queue's first entry
     at the save, not of the album most entries come from.
-  - The queue's `name` attribute (2026-11-30 and 2026-12-01, other
-    controllers): set to the name by a save and by "Play all" of a playlist;
-    absent after an album replaced the queue. It stays when the playlist is
-    deleted and when the queue is changed; a change adds `modified="1"` to
-    `<playlist>`, which the next save removes.
+  - The queue's `name` attribute and `modified` (2026-11-30, and
+    2026-12-01 21:37–21:51 with each action the inline menus offer; the
+    queue put back afterwards, same tracks):
+    - Set by a save and by a playlist's `playURL` (`/Load?service=BluOS&
+      name=<name>`, the app's "Play all"); the `/Load` reply is
+      `<loaded service="BluOS"><entries>N</entries></loaded>`.
+    - Removed by an album's `playURL` (`/Add?playnow=1&…`): the queue is
+      replaced and has no `name`.
+    - Unchanged by every add: an album's `add-now`, `addAll-next`,
+      `addAll-last` and a playlist's `add-now`, `add-next`, `add-last`, on a
+      named queue (also adding another playlist) and on an unnamed one. Each
+      add sets `modified="1"`, also on an unnamed queue; a save or `/Load`
+      removes it. It also stays when the playlist is deleted.
+    - With every add and `/Load` the `/Status` `pid` equalled the new
+      `/Playlist` id at the next read (3 s).
 - **Swell today:**
   - Music already shows a playlist with play, shuffle and add, from the
     inline menu (`bluos/client.cpp:247`, `bluos/xml.cpp:233-242`).
@@ -87,10 +97,14 @@ to delete a saved playlist again.
   - Presets delete with a remorse (spec 008); the rename dialog follows
     Jolla's `Sailfish/FileManager/RenameDialog.qml` (spec 008 I).
 
-## Decisions (the maintainer, 2026-11-28)
+## Decisions (the maintainer)
 
 1. An existing name: the dialog warns that it replaces that playlist
    (measured: a save under an existing name replaces it).
+2. (2026-12-01) As simple as possible: follow the Sailfish guidelines and
+   the interfaces Jolla's own apps offer, here Media player's new-playlist
+   dialog; less is more. Another controller's save dialog (save, save as
+   new, overwrite, a choice of service) was found confusing.
 
 ## Scope
 
@@ -121,9 +135,11 @@ applied below (handoff, swell-review-76).
 - The Queue page's pull-down menu gets "Save as playlist", enabled when the
   queue has entries, the player is online, and no reordering or removal is
   in progress.
-- `SavePlaylistDialog.qml` on the pattern of the preset rename dialog
-  (`Dialog`, `DialogHeader`, `TextField`, `EnterKey`): only a non-empty
-  trimmed name can be accepted. When the name equals an existing playlist's
+- `SavePlaylistDialog.qml` follows Jolla Media player's new-playlist dialog
+  (`com/jolla/mediaplayer/NewPlaylistDialog.qml`, jolla-mediaplayer 1.3.27,
+  Sailfish OS 5.2.0.22): `Dialog`, `DialogHeader`, an empty `TextField`
+  with the placeholder "Playlist name", `EnterKey`; only a non-empty
+  trimmed name can be accepted. No pre-filled name, no further choices. When the name equals an existing playlist's
   (exact, trimmed: as the player compares, measured 2026-11-30), a label
   says that playlist is replaced. The names come
   from `fetchPlaylistNames` when the dialog opens.
