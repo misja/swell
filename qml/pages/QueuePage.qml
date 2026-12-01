@@ -247,6 +247,9 @@ Page {
 
         PullDownMenu {
             visible: page._queue !== null && page._queue.length > 0
+            // Rows are being read, as Jolla Mail shows a sync
+            // (jolla-email MessageListView.qml: busy: app.syncInProgress).
+            busy: page._queue !== null && page._queue.loading
 
             MenuItem {
                 text: qsTr("Reorder")

@@ -56,7 +56,8 @@ repeat.
   - The list has the full length from the start. Rows not yet loaded are
     placeholders, empty rows (no ellipsis, CONTRIBUTING; the maintainer,
     2026-12-01), and the window the list shows is loaded. The window around
-    the current entry loads first.
+    the current entry loads first. While rows are read the pull-down menu
+    is busy, as Jolla Mail shows a sync (the maintainer, 2026-12-01).
   - A window reply with a different `id` than the rows' reads the queue
     again, once. While Swell's own delete or move settles such a reply is
     the edit's new id: it is dropped and the window is read again after the
