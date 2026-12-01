@@ -26,10 +26,11 @@ Agreed with the maintainer on 2026-11-06:
 2. Rows are the Media app's (Sailfish.Media `MediaListItem`): the duration
    when the player gives one, the title and "artist · album"; no artwork
    (the maintainer, 2026-11-28, #63; before: an own row with artwork).
-3. The playing entry is marked (`playing`), and the list scrolls to it when
-   the queue is first known, even in a long queue. A reload keeps the place
-   the user looks at (the maintainer, 2026-12-01). While an input or stream plays, no
-   entry is marked, because `song` then means where playback resumes
+3. The playing entry is marked (`playing`), and the list scrolls to it each
+   time the page comes into view, and when the queue is first known, even in
+   a long queue. A reload while the page is shown keeps the place the user
+   looks at (the maintainer, 2026-12-01/02). While an input or stream
+   plays, no entry is marked, because `song` then means where playback resumes
    (before #63: a dimmed marker; `MediaListItem` has no dimmed state).
 4. **Play from an entry** by tapping it.
 5. **Remove an entry**: long press gives Remove, which runs a remorse in the

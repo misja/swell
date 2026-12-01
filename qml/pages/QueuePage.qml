@@ -25,8 +25,9 @@ Page {
     // What the drag was started on, for the player's check before /Move.
     property string _dragPid
     property string _dragIdentity
-    // The list scrolls to the playing entry once the queue is first known; a
-    // reload later keeps the place the user looks at (spec 002).
+    // The list scrolls to the playing entry when the page comes into view and
+    // when the queue is first known; a reload while the page is shown keeps
+    // the place the user looks at (spec 002).
     readonly property bool _known: _queue !== null && _queue.known
     on_KnownChanged: if (_known) _positionAtCurrent()
 
@@ -60,7 +61,13 @@ Page {
         _reordering = false
     }
 
-    onStatusChanged: if (status !== PageStatus.Active) _endReordering()
+    onStatusChanged: {
+        if (status === PageStatus.Active) {
+            _positionAtCurrent()
+        } else {
+            _endReordering()
+        }
+    }
     onOrientationChanged: reorder.cancel()
     on_CanReorderChanged: {
         if (!_player || !_player.online || !_queue || _queue.length < 2) {
