@@ -155,7 +155,7 @@ Page {
             // playback resumes (spec 002): not marked as playing.
             playing: model.current && !page._queue.streaming
             duration: model.loaded && model.duration > 0 ? model.duration : undefined
-            title: model.loaded ? model.title : "…"
+            title: model.loaded ? model.title : ""
             // Titles from the player are text, not markup.
             textFormat: Text.PlainText
             subtitle: model.loaded ? page._subtitle(model.artist, model.album) : ""

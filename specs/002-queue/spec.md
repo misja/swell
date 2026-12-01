@@ -54,7 +54,8 @@ repeat.
   `id` is the queue's version. `/Status` `pid` is the same id, except after a
   save: then `pid` stays behind until the next play or pause (measured, #96).
   - The list has the full length from the start. Rows not yet loaded are
-    placeholders, and the window the list shows is loaded. The window around
+    placeholders, empty rows (no ellipsis, CONTRIBUTING; the maintainer,
+    2026-12-01), and the window the list shows is loaded. The window around
     the current entry loads first.
   - A window reply with a different `id` than the rows' reads the queue
     again, once. While Swell's own delete or move settles such a reply is

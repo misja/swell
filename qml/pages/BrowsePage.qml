@@ -412,7 +412,7 @@ Page {
                     width: parent.width
                     truncationMode: TruncationMode.Fade
                     color: item.highlighted ? Theme.highlightColor : Theme.primaryColor
-                    text: model.favourites ? qsTr("Favorites") : (model.loaded ? model.text : "…")
+                    text: model.favourites ? qsTr("Favorites") : (model.loaded ? model.text : "")
                 }
                 Label {
                     width: parent.width
