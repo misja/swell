@@ -481,7 +481,7 @@ Page {
 
         BusyIndicator {
             anchors.centerIn: parent
-            size: BusySize.Large
+            size: BusyIndicatorSize.Large
             running: !browseModel.ready && !page._offline
         }
 
