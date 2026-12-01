@@ -68,6 +68,11 @@ to delete a saved playlist again.
     album, saved under a new name by another controller): the playlist's
     `image` in `/Playlists` is the `/Artwork` URL of the queue's first entry
     at the save, not of the album most entries come from.
+  - The queue's `name` attribute (2026-11-30 and 2026-12-01, other
+    controllers): set to the name by a save and by "Play all" of a playlist;
+    absent after an album replaced the queue. It stays when the playlist is
+    deleted and when the queue is changed; a change adds `modified="1"` to
+    `<playlist>`, which the next save removes.
 - **Swell today:**
   - Music already shows a playlist with play, shuffle and add, from the
     inline menu (`bluos/client.cpp:247`, `bluos/xml.cpp:233-242`).
