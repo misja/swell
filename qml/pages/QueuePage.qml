@@ -25,6 +25,10 @@ Page {
     // What the drag was started on, for the player's check before /Move.
     property string _dragPid
     property string _dragIdentity
+    // The list scrolls to the playing entry once the queue is first known; a
+    // reload later keeps the place the user looks at (spec 002).
+    readonly property bool _known: _queue !== null && _queue.known
+    on_KnownChanged: if (_known) _positionAtCurrent()
 
     allowedOrientations: Orientation.All
 
@@ -77,14 +81,9 @@ Page {
     Connections {
         target: page._queue
         // A new queue: a drag in it ends, the mode stays (as for presets).
-        onModelReset: {
-            reorder.end()
-            reorder.forget()
-        }
         onReloaded: {
             reorder.end()
             reorder.forget()
-            page._positionAtCurrent()
         }
     }
 
