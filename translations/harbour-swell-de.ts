@@ -26,7 +26,7 @@
     <message>
         <location filename="../qml/pages/AboutPage.qml" line="41"/>
         <source>Swell connects only to your players and to the servers their artwork comes from. There is no account, and no data is collected or shared. Only the addresses you add and your last player are stored, on this device.</source>
-        <translation>Swell verbindet sich nur mit deinen Playern und mit den Servern, von denen ihre Bilder stammen. Es gibt kein Konto, und es werden keine Daten gesammelt oder weitergegeben. Nur die Adressen, die du hinzufügst, und dein letzter Player werden gespeichert, auf diesem Gerät.</translation>
+        <translation>Swell verbindet sich nur mit deinen Playern und mit den Servern, von denen ihre Bilder stammen. Es gibt kein Konto, und es werden keine Daten gesammelt oder weitergegeben. Nur die Adressen, die du hinzufügst, und dein zuletzt verwendeter Player werden gespeichert, und zwar nur auf diesem Gerät.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AboutPage.qml" line="44"/>
@@ -41,7 +41,7 @@
     <message>
         <location filename="../qml/pages/AboutPage.qml" line="58"/>
         <source>Not affiliated with or endorsed by Lenbrook Industries. BluOS is a trademark of Lenbrook Industries Limited.</source>
-        <translation>Nicht mit Lenbrook Industries verbunden oder von ihr unterstützt. BluOS ist eine Marke der Lenbrook Industries Limited.</translation>
+        <translation>Steht in keiner Verbindung zu Lenbrook Industries und wird von Lenbrook Industries weder unterstützt noch empfohlen. BluOS ist eine Marke der Lenbrook Industries Limited.</translation>
     </message>
 </context>
 <context>
@@ -178,12 +178,12 @@
     <message>
         <location filename="../qml/pages/BrowsePage.qml" line="467"/>
         <source>Nothing here</source>
-        <translation>Hier ist nichts</translation>
+        <translation>Keine Einträge</translation>
     </message>
     <message>
         <location filename="../qml/pages/BrowsePage.qml" line="471"/>
         <source>Swell will try again when it is back</source>
-        <translation>Swell versucht es erneut, sobald er wieder da ist</translation>
+        <translation>Swell versucht es erneut, sobald der Player wieder erreichbar ist</translation>
     </message>
     <message>
         <location filename="../qml/pages/BrowsePage.qml" line="475"/>
@@ -193,7 +193,7 @@
     <message>
         <location filename="../qml/pages/BrowsePage.qml" line="478"/>
         <source>Long press an album, artist or track and choose Add to favorites</source>
-        <translation>Halte ein Album, einen Interpreten oder einen Titel gedrückt und wähle Zu Favoriten hinzufügen</translation>
+        <translation>Halte ein Album, einen Interpreten oder einen Titel gedrückt und wähle „Zu Favoriten hinzufügen“</translation>
     </message>
 </context>
 <context>
@@ -292,7 +292,7 @@
     <message>
         <location filename="../qml/pages/HomePage.qml" line="180"/>
         <source>No presets on this player. Add them from Music or from the inputs below.</source>
-        <translation>Keine Presets auf diesem Player. Füge sie aus Musik oder aus den Eingängen unten hinzu.</translation>
+        <translation>Keine Presets auf diesem Player. Füge sie unter „Musik“ oder über die Eingänge unten hinzu.</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="244"/>
@@ -328,7 +328,7 @@
     <message>
         <location filename="../qml/pages/NowPlayingPage.qml" line="51"/>
         <source>Reconnecting</source>
-        <translation>Erneut verbinden</translation>
+        <translation>Verbindung wird wiederhergestellt</translation>
     </message>
     <message>
         <location filename="../qml/pages/NowPlayingPage.qml" line="51"/>
@@ -353,7 +353,7 @@
     <message>
         <location filename="../qml/pages/NowPlayingPage.qml" line="128"/>
         <source>Nothing to play</source>
-        <translation>Nichts abzuspielen</translation>
+        <translation>Nichts zum Abspielen</translation>
     </message>
     <message>
         <location filename="../qml/pages/NowPlayingPage.qml" line="73"/>
@@ -387,7 +387,7 @@
     <message>
         <location filename="../qml/pages/PlayerSettingsPage.qml" line="54"/>
         <source>Firmware version</source>
-        <translation>Firmwareversion</translation>
+        <translation>Firmware-Version</translation>
     </message>
     <message>
         <location filename="../qml/pages/PlayerSettingsPage.qml" line="59"/>
@@ -580,8 +580,8 @@
     </message>
     <message>
         <location filename="../qml/pages/PresetsPage.qml" line="233"/>
-        <source>Long press a station in Music, or an input on Home, and choose Add preset</source>
-        <translation>Halte einen Sender in Musik oder einen Eingang auf Home gedrückt und wähle Preset hinzufügen</translation>
+        <source>Long press a station in Music, or an input, and choose Add preset</source>
+        <translation>Halte einen Sender unter „Musik“ oder einen Eingang gedrückt und wähle „Preset hinzufügen“</translation>
     </message>
     <message>
         <location filename="../qml/pages/PresetsPage.qml" line="142"/>
@@ -689,7 +689,7 @@
     <message>
         <location filename="../qml/pages/SearchPage.qml" line="34"/>
         <source>Search</source>
-        <translation>Suchen</translation>
+        <translation>Suche</translation>
     </message>
     <message>
         <location filename="../qml/pages/SearchPage.qml" line="35"/>
@@ -717,7 +717,7 @@
     <message>
         <location filename="../qml/pages/UpgradeDialog.qml" line="34"/>
         <source>The player restarts and cannot be used for a few minutes. The update cannot be stopped. Keep the player switched on.</source>
-        <translation>Der Player startet neu und ist einige Minuten nicht nutzbar. Das Update kann nicht abgebrochen werden. Lass den Player eingeschaltet.</translation>
+        <translation>Der Player startet neu und ist für einige Minuten nicht nutzbar. Das Update kann nicht abgebrochen werden. Lass den Player eingeschaltet.</translation>
     </message>
 </context>
 <context>
@@ -725,7 +725,7 @@
     <message>
         <location filename="../qml/harbour-swell.qml" line="27"/>
         <source>The player did not accept that.</source>
-        <translation>Der Player hat das nicht angenommen.</translation>
+        <translation>Der Player hat das abgelehnt.</translation>
     </message>
 </context>
 </TS>
