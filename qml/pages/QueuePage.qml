@@ -293,7 +293,7 @@ Page {
 
         BusyIndicator {
             anchors.centerIn: parent
-            size: BusySize.Large
+            size: BusyIndicatorSize.Large
             running: page._queue !== null && !page._queue.known && page._queue.loading
         }
 

@@ -240,7 +240,7 @@ Page {
 
         BusyIndicator {
             anchors.centerIn: parent
-            size: BusySize.Large
+            size: BusyIndicatorSize.Large
             running: list.count === 0 && players.searching
         }
 
