@@ -26,9 +26,11 @@ Agreed with the maintainer on 2026-11-06:
 2. Rows are the Media app's (Sailfish.Media `MediaListItem`): the duration
    when the player gives one, the title and "artist · album"; no artwork
    (the maintainer, 2026-11-28, #63; before: an own row with artwork).
-3. The playing entry is marked (`playing`), and the list scrolls to it when
-   the page opens, even in a long queue. While an input or stream plays, no
-   entry is marked, because `song` then means where playback resumes
+3. The playing entry is marked (`playing`), and the list scrolls to it each
+   time the page comes into view, and when the queue is first known, even in
+   a long queue. A reload while the page is shown keeps the place the user
+   looks at (the maintainer, 2026-12-01/02). While an input or stream
+   plays, no entry is marked, because `song` then means where playback resumes
    (before #63: a dimmed marker; `MediaListItem` has no dimmed state).
 4. **Play from an entry** by tapping it.
 5. **Remove an entry**: long press gives Remove, which runs a remorse in the
@@ -53,21 +55,30 @@ repeat.
   `id` is the queue's version. `/Status` `pid` is the same id, except after a
   save: then `pid` stays behind until the next play or pause (measured, #96).
   - The list has the full length from the start. Rows not yet loaded are
-    placeholders, and the window the list shows is loaded. The window around
-    the current entry loads first.
+    placeholders, empty rows (no ellipsis, CONTRIBUTING; the maintainer,
+    2026-12-01), and the window the list shows is loaded. The window around
+    the current entry loads first. While rows are read the pull-down menu
+    is busy, as Jolla Mail shows a sync (the maintainer, 2026-12-01).
   - A window reply with a different `id` than the rows' reads the queue
     again, once. While Swell's own delete or move settles such a reply is
     the edit's new id: it is dropped and the window is read again after the
-    edit. A different `length` resets the list.
+    edit. A different `length` adds or removes rows at the end.
   - Reads get a longer deadline, because the player answers only after it has
     served cover art (azzurro observation).
   - A failed read leaves the rows as placeholders. They are retried when shown
     again, and no error is reported.
 - **Refresh:** a change of `/Status` `pid` that Swell did not cause (a new,
-  changed or cleared queue) resets the list. It is a change from the
+  changed or cleared queue) reads the queue again. It is a change from the
   previous status, not a difference from the rows' id: a `pid` that stays
   behind after a save is no change. A change reported while Swell's own edit
-  settles is handled after it. Reopening the page keeps the
+  settles is handled after it. The rows stay while it is read: they become
+  placeholders and are filled again, and a length difference adds or
+  removes rows at the end. The model is never reset (Qt: a reset makes the
+  view drop its position and every delegate), so the list keeps its place
+  and a running row remorse survives; at its end the remove is refused as
+  for any changed queue (device, 2026-12-01: with the reset, a remorse
+  running during an outside change disappeared and nothing was sent or
+  reported). Reopening the page keeps the
   rows when the id is unchanged, because the id changes on every
   modification (fix after the maintainer's device report of a flash on every open,
   2026-11-06).
@@ -96,13 +107,17 @@ repeat.
   - A Silica row remorse also fires when its row disappears or the page is
     left (RemorseItem.qml in the target), so these checks are what prevent
     deleting the wrong track, including the same track queued twice.
+    Open: on the device (2026-12-01) a remorse whose row was destroyed by a
+    model reset sent nothing and showed no notice, although
+    RemorseItem.qml/RemorseItem.js (5.2.0.22) run the action on
+    destruction. Not explained; a refresh no longer destroys rows.
 - **Commands, under the existing per-path gate and the one-second rule:**
   - play from an entry: `/Play?id=<position>`. §4.1 documents `id` together
     with `seek`; `id` alone works on the NAD C 379 (device check 2026-11-06),
     so `seek=0&id=` is not needed.
   - remove: `/Delete?id=<position>` (§5.2). Removes are never merged by the
     gate; they run one at a time;
-  - clear: `/Clear` (§5.4). Its reply resets the list.
+  - clear: `/Clear` (§5.4). Its reply empties the list.
 
   A failure is reported through the existing translated message.
 - Unknown elements are ignored and malformed documents never crash.
@@ -119,7 +134,10 @@ repeat.
    empty documents; `Status.pid` and `Status.song`.
 2. **Fixture tests:**
    - windowed reads that load the current window first;
-   - a reset on a `pid` change and on a `length` change;
+   - a read on a `pid` change and rows added at the end on a `length` change;
+   - a refresh keeps the rows as placeholders (no model reset, the queue
+     still known, the marker moved at once), an entry added at the top by
+     another controller, and a failed first read of a refresh retried;
    - a reply with another `id` reads the queue again once; after a save
      (status `pid` behind): no reload while all rows are loaded, none on
      repeated status replies, the current entry kept, removes allowed;
@@ -132,7 +150,7 @@ repeat.
      leaving the page;
    - the same track queued twice: the chosen row is removed;
    - removing the current entry;
-   - the `/Clear` reply resets the list;
+   - the `/Clear` reply empties the list, without a model reset;
    - `/Play?id=` is sent;
    - a command failure is reported;
    - nothing loads while the model is inactive, and a stale model reloads on

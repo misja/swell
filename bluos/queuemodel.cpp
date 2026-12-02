@@ -163,14 +163,12 @@ void QueueModel::onStatus(const QString &pid, int song, bool streaming)
         m_statusPid = pid;
     }
     if (changed) {
-        m_current = song;
-        m_streaming = streaming;
+        setCurrent(song, streaming);
         if (m_active) {
             reload();
         } else {
             m_stale = true;
         }
-        emit currentChanged();
         return;
     }
     // song counts in the numbering of the status pid. It fits the rows when
@@ -231,10 +229,24 @@ void QueueModel::reload()
     m_inFlight = -1;
     m_heldWindow = -1;
     m_awaitingFirst = true;
-    m_known = false;
-    setLength(0);
-    emit lengthChanged();
+    // The rows stay, as placeholders: the view keeps its place and its rows,
+    // including a running remorse, and a placeholder cannot be removed or
+    // moved (no identity). The replies fill them in.
+    // Asked first: the rows on screen then ask for their window as the next
+    // wish (want()), not in its place.
     request(m_current > 0 ? m_current / WindowSize : 0);
+    unloadRows();
+}
+
+void QueueModel::unloadRows()
+{
+    if (m_rows.isEmpty()) {
+        return;
+    }
+    for (Row &r : m_rows) {
+        r = Row();
+    }
+    emit dataChanged(index(0), index(m_rows.size() - 1));
 }
 
 void QueueModel::resetTo(const QString &pid, int length)
@@ -248,6 +260,7 @@ void QueueModel::resetTo(const QString &pid, int length)
     m_stale = false;
     m_known = true;
     setLength(length);
+    unloadRows();
     if (m_current >= m_rows.size()) {
         m_current = -1;
         emit currentChanged();
@@ -289,12 +302,21 @@ void QueueModel::adopt(const QString &pid)
 
 void QueueModel::setLength(int length)
 {
-    if (qBound(0, length, MaxListLength) == m_rows.size()) {
+    // Rows are added or removed at the end, never reset (Qt: a reset makes
+    // the view drop its position and every delegate).
+    const int size = qBound(0, length, MaxListLength);
+    const int old = m_rows.size();
+    if (size > old) {
+        beginInsertRows(QModelIndex(), old, size - 1);
+        m_rows.resize(size);
+        endInsertRows();
+    } else if (size < old) {
+        beginRemoveRows(QModelIndex(), size, old - 1);
+        m_rows.resize(size);
+        endRemoveRows();
+    } else {
         return;
     }
-    beginResetModel();
-    m_rows = QVector<Row>(qBound(0, length, MaxListLength));
-    endResetModel();
     emit lengthChanged();
 }
 
@@ -353,16 +375,23 @@ void QueueModel::request(int window)
 void QueueModel::onWindow(int generation, int window, const Playlist &playlist)
 {
     if (generation != m_generation) {
-        return;  // a reply from before a reset
+        return;  // a reply from before a reload or an edit
     }
     m_inFlight = -1;
     if (!playlist.ok) {
         m_failed[window].start();
-        if (!m_known) {
-            // Nothing on screen can ask again: retry the first window itself.
+        if (m_awaitingFirst) {
+            // The first read of a (re)load is retried until it succeeds: the
+            // rows on screen do not ask again. Off screen, it is read again
+            // when the page shows.
             QTimer::singleShot(m_client->timing().queueRetryMs, this, [this, generation, window]() {
-                if (generation == m_generation && m_active && !m_known && m_inFlight < 0) {
+                if (generation != m_generation || !m_awaitingFirst || m_inFlight >= 0) {
+                    return;
+                }
+                if (m_active) {
                     request(window);
+                } else {
+                    m_stale = true;
                 }
             });
         }
@@ -410,7 +439,7 @@ void QueueModel::onWindow(int generation, int window, const Playlist &playlist)
         }
     }
     emit loadingChanged();
-    if (m_awaitingFirst) {
+    if (m_awaitingFirst && playlist.ok) {
         m_awaitingFirst = false;
         emit reloaded();
     }

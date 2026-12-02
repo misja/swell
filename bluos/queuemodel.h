@@ -110,6 +110,7 @@ private:
     void setCurrent(int song, bool streaming);
     void applyStatus();   // onStatus with the client's latest status
     void setLength(int length);
+    void unloadRows();
 
     Client *m_client;
     QVector<Row> m_rows;

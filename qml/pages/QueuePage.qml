@@ -25,6 +25,11 @@ Page {
     // What the drag was started on, for the player's check before /Move.
     property string _dragPid
     property string _dragIdentity
+    // The list scrolls to the playing entry when the page comes into view and
+    // when the queue is first known; a reload while the page is shown keeps
+    // the place the user looks at (spec 002).
+    readonly property bool _known: _queue !== null && _queue.known
+    on_KnownChanged: if (_known) _positionAtCurrent()
 
     allowedOrientations: Orientation.All
 
@@ -56,7 +61,15 @@ Page {
         _reordering = false
     }
 
-    onStatusChanged: if (status !== PageStatus.Active) _endReordering()
+    onStatusChanged: {
+        // In place while the page slides in.
+        if (status === PageStatus.Activating) {
+            _positionAtCurrent()
+        }
+        if (status !== PageStatus.Active) {
+            _endReordering()
+        }
+    }
     onOrientationChanged: reorder.cancel()
     on_CanReorderChanged: {
         if (!_player || !_player.online || !_queue || _queue.length < 2) {
@@ -77,14 +90,9 @@ Page {
     Connections {
         target: page._queue
         // A new queue: a drag in it ends, the mode stays (as for presets).
-        onModelReset: {
-            reorder.end()
-            reorder.forget()
-        }
         onReloaded: {
             reorder.end()
             reorder.forget()
-            page._positionAtCurrent()
         }
     }
 
@@ -156,7 +164,7 @@ Page {
             // playback resumes (spec 002): not marked as playing.
             playing: model.current && !page._queue.streaming
             duration: model.loaded && model.duration > 0 ? model.duration : undefined
-            title: model.loaded ? model.title : "…"
+            title: model.loaded ? model.title : ""
             // Titles from the player are text, not markup.
             textFormat: Text.PlainText
             subtitle: model.loaded ? page._subtitle(model.artist, model.album) : ""
@@ -248,6 +256,9 @@ Page {
 
         PullDownMenu {
             visible: page._queue !== null && page._queue.length > 0
+            // Rows are being read, as Jolla Mail shows a sync
+            // (jolla-email MessageListView.qml: busy: app.syncInProgress).
+            busy: page._queue !== null && page._queue.loading
 
             MenuItem {
                 text: qsTr("Reorder")
