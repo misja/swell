@@ -580,7 +580,7 @@
     </message>
     <message>
         <location filename="../qml/pages/PresetsPage.qml" line="233"/>
-        <source>Long press a station in Music, or an input on Home, and choose Add preset</source>
+        <source>Long press a station in Music, or an input, and choose Add preset</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

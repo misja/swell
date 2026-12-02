@@ -178,12 +178,12 @@
     <message>
         <location filename="../qml/pages/BrowsePage.qml" line="467"/>
         <source>Nothing here</source>
-        <translation>Hier ist nichts</translation>
+        <translation>Keine Einträge</translation>
     </message>
     <message>
         <location filename="../qml/pages/BrowsePage.qml" line="471"/>
         <source>Swell will try again when it is back</source>
-        <translation>Swell versucht es erneut, sobald er wieder da ist</translation>
+        <translation>Swell versucht es erneut, sobald der Player wieder erreichbar ist</translation>
     </message>
     <message>
         <location filename="../qml/pages/BrowsePage.qml" line="475"/>
@@ -353,7 +353,7 @@
     <message>
         <location filename="../qml/pages/NowPlayingPage.qml" line="128"/>
         <source>Nothing to play</source>
-        <translation>Nichts abzuspielen</translation>
+        <translation>Nichts zum Abspielen</translation>
     </message>
     <message>
         <location filename="../qml/pages/NowPlayingPage.qml" line="73"/>
@@ -387,7 +387,7 @@
     <message>
         <location filename="../qml/pages/PlayerSettingsPage.qml" line="54"/>
         <source>Firmware version</source>
-        <translation>Firmwareversion</translation>
+        <translation>Firmware-Version</translation>
     </message>
     <message>
         <location filename="../qml/pages/PlayerSettingsPage.qml" line="59"/>
@@ -580,8 +580,8 @@
     </message>
     <message>
         <location filename="../qml/pages/PresetsPage.qml" line="233"/>
-        <source>Long press a station in Music, or an input on Home, and choose Add preset</source>
-        <translation>Halte einen Sender unter „Musik“ oder einen Eingang auf der Startseite gedrückt und wähle „Preset hinzufügen“</translation>
+        <source>Long press a station in Music, or an input, and choose Add preset</source>
+        <translation>Halte einen Sender unter „Musik“ oder einen Eingang gedrückt und wähle „Preset hinzufügen“</translation>
     </message>
     <message>
         <location filename="../qml/pages/PresetsPage.qml" line="142"/>
@@ -689,7 +689,7 @@
     <message>
         <location filename="../qml/pages/SearchPage.qml" line="34"/>
         <source>Search</source>
-        <translation>Suchen</translation>
+        <translation>Suche</translation>
     </message>
     <message>
         <location filename="../qml/pages/SearchPage.qml" line="35"/>
@@ -717,7 +717,7 @@
     <message>
         <location filename="../qml/pages/UpgradeDialog.qml" line="34"/>
         <source>The player restarts and cannot be used for a few minutes. The update cannot be stopped. Keep the player switched on.</source>
-        <translation>Der Player startet neu und ist einige Minuten nicht nutzbar. Das Update kann nicht abgebrochen werden. Lass den Player eingeschaltet.</translation>
+        <translation>Der Player startet neu und ist für einige Minuten nicht nutzbar. Das Update kann nicht abgebrochen werden. Lass den Player eingeschaltet.</translation>
     </message>
 </context>
 <context>
@@ -725,7 +725,7 @@
     <message>
         <location filename="../qml/harbour-swell.qml" line="27"/>
         <source>The player did not accept that.</source>
-        <translation>Der Player hat das nicht angenommen.</translation>
+        <translation>Der Player hat das abgelehnt.</translation>
     </message>
 </context>
 </TS>
