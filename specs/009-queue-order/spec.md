@@ -204,6 +204,7 @@ E. **MPRIS** keeps `hasShuffle` and `hasLoopStatus` false (spec 003): they
 | Shuffle/repeat changed by another controller | — | buttons follow the status |
 | An input or stream plays | — | no push-up menu |
 | Nothing to play (stopped, no `title1`, no stream) | — | no push-up menu, transport row hidden |
+| Menu open, the queue stops being the source (a stream starts, nothing to play) | — | the menu closes and goes (PulleyMenuBase.qml:222–231) |
 | Player offline | — | buttons disabled |
 | Shuffle/repeat reply fails | one request | the failure notice; buttons keep the status |
 | Repeat one | — | `icon-m-repeat-single`, checked |
