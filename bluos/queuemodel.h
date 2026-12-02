@@ -72,7 +72,8 @@ public:
     // The player moved the entry at from to to (/Move, section 5.3): move the
     // row, keep the rest.
     void moveEntry(int from, int to);
-    // While this client's own delete settles, a pid change is not a new queue.
+    // While this client's own delete or move settles, a status pid change is
+    // judged only once it has.
     void setHoldPid(bool hold);
     // This client's own delete gave the queue this id; the rows already match.
     void adopt(const QString &pid);
@@ -107,13 +108,14 @@ private:
     bool windowLoaded(int window) const;
     bool isChange(const QString &pid) const;
     void setCurrent(int song, bool streaming);
-    void applyStatus();   // the client's latest song, if it is for our queue id
+    void applyStatus();   // onStatus with the client's latest status
     void setLength(int length);
 
     Client *m_client;
     QVector<Row> m_rows;
     QString m_pid;
-    QString m_reloadPid;     // the status id when the running reload started
+    QString m_statusPid;     // the last status pid; its changes are what count (not
+                             // updated while an own edit settles)
     QStringList m_lineage;   // earlier ids, changed only by this client's own deletes
     bool m_holdPid = false;
     int m_current = -1;
@@ -125,6 +127,7 @@ private:
     int m_generation = 0;
     mutable int m_inFlight = -1;
     mutable int m_wanted = -1;
+    int m_heldWindow = -1;   // dropped while this client's own edit settled
     mutable QHash<int, QElapsedTimer> m_failed;
 };
 

@@ -150,7 +150,19 @@ void QueueModel::moveEntry(int from, int to)
 
 void QueueModel::onStatus(const QString &pid, int song, bool streaming)
 {
-    if (!m_holdPid && isChange(pid)) {
+    if (m_holdPid) {
+        // This client's own edit settles: a change is judged once it has
+        // (setHoldPid). Only a song of the rows' own id fits them meanwhile.
+        if (pid.isEmpty() || pid == m_pid) {
+            setCurrent(song, streaming);
+        }
+        return;
+    }
+    const bool changed = isChange(pid);
+    if (!pid.isEmpty()) {
+        m_statusPid = pid;
+    }
+    if (changed) {
         m_current = song;
         m_streaming = streaming;
         if (m_active) {
@@ -161,19 +173,20 @@ void QueueModel::onStatus(const QString &pid, int song, bool streaming)
         emit currentChanged();
         return;
     }
-    // song counts in the numbering of its queue id: only the current one fits
-    // the rows (the others are ours, before or after the delete settles).
-    if (!pid.isEmpty() && pid != (m_pid.isEmpty() ? m_reloadPid : m_pid)) {
-        return;
+    // song counts in the numbering of the status pid. It fits the rows when
+    // that is their id, or when it has not changed since they were read (a
+    // save raises the queue id without changing it, measured, #96) and this
+    // client has not edited them since.
+    if (pid.isEmpty() || pid == m_pid || m_lineage.isEmpty()) {
+        setCurrent(song, streaming);
     }
-    setCurrent(song, streaming);
 }
 
 bool QueueModel::isChange(const QString &pid) const
 {
-    // While a reload waits for its first reply, the id it started from is
-    // not a change.
-    return !pid.isEmpty() && (m_pid.isEmpty() ? pid != m_reloadPid : !knowsPid(pid));
+    // A change of the status pid, not a difference from the rows' id: after a
+    // save /Status keeps the old pid until the next play or pause (#96).
+    return !pid.isEmpty() && pid != m_statusPid && !knowsPid(pid);
 }
 
 void QueueModel::setCurrent(int song, bool streaming)
@@ -195,9 +208,7 @@ void QueueModel::setCurrent(int song, bool streaming)
 void QueueModel::applyStatus()
 {
     const Status &status = m_client->status();
-    if (!status.pid.isEmpty() && status.pid == m_pid) {
-        setCurrent(status.song, status.hasStreamUrl);
-    }
+    onStatus(status.pid, status.song, status.hasStreamUrl);
 }
 
 void QueueModel::reload()
@@ -211,10 +222,14 @@ void QueueModel::reload()
     ++m_generation;  // replies of earlier requests are ignored
     // Taken from the first reply: the status poll may not have caught up.
     m_pid.clear();
-    m_reloadPid = m_client->status().pid;
+    // The rows are read anew: a status change up to now is in them.
+    if (!m_client->status().pid.isEmpty()) {
+        m_statusPid = m_client->status().pid;
+    }
     m_failed.clear();
     m_wanted = -1;
     m_inFlight = -1;
+    m_heldWindow = -1;
     m_awaitingFirst = true;
     m_known = false;
     setLength(0);
@@ -233,6 +248,10 @@ void QueueModel::resetTo(const QString &pid, int length)
     m_stale = false;
     m_known = true;
     setLength(length);
+    if (m_current >= m_rows.size()) {
+        m_current = -1;
+        emit currentChanged();
+    }
     emit lengthChanged();
     emit loadingChanged();
     if (m_awaitingFirst) {
@@ -248,10 +267,12 @@ void QueueModel::setHoldPid(bool hold)
         return;
     }
     // A change the status poll reported meanwhile, if it was not ours.
-    if (isChange(m_client->status().pid)) {
-        reload();
-    } else {
-        applyStatus();
+    applyStatus();
+    // A window read that answered with the edit's new id before it was adopted.
+    if (m_heldWindow >= 0) {
+        const int window = m_heldWindow;
+        m_heldWindow = -1;
+        want(window);
     }
 }
 
@@ -346,7 +367,16 @@ void QueueModel::onWindow(int generation, int window, const Playlist &playlist)
             });
         }
     } else if (!m_pid.isEmpty() && !playlist.id.isEmpty() && playlist.id != m_pid) {
-        // Another queue already; the status poll's pid change resets us.
+        // Not the rows' version of the queue. While this client's own edit
+        // settles it is the edit's new id: ask again once adopted. Otherwise
+        // read the queue again; a save changes the id without a status pid
+        // change (#96), so no status reply would.
+        if (m_holdPid) {
+            m_heldWindow = window;
+        } else {
+            reload();
+            return;
+        }
     } else {
         if (m_pid.isEmpty()) {
             m_pid = playlist.id;
