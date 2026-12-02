@@ -2,7 +2,7 @@
 
 Status: 2026-12-02, built. Two scope reviews and a result review by a
 separate agent applied (handoff, swell-review-76-2, swell-review-76-result).
-Device check pending.
+Checked on the device 2026-12-02 (AC 6).
 
 ## Owner and linked issue
 
@@ -214,8 +214,8 @@ applied below (handoff, swell-review-76).
 | Clear while the save runs | `/Save?name=`, `/Clear` | the empty queue; the save ends without adopting an id |
 | Remove or move right after the save | the edit, checked against the adopted id | as before the save |
 | Delete, player switched or offline during the remorse | the `delete` URL to the player of the list, or nothing if it is gone | failure notice when it fails |
-| Delete, Music page left during the remorse | the `delete` URL when Silica runs the action on leaving, or nothing; to check on the device | the list is not read again (only the page in front reacts) |
-| A second delete's remorse runs when the first one's list is read again | the reset ends the second row's remorse: Silica's source runs the action at once, spec 002 saw a remorse dropped by a reset on the device; to check | — |
+| Delete, Music page left during the remorse | the `delete` URL at once (device, 2026-12-02: the countdown went, the playlist was deleted) | the list is not read again (only the page in front reacts) |
+| A second delete's remorse runs when the first one's list is read again | the second `delete` URL after its countdown (device, 2026-12-02: it ran on, both deleted) | the list read again |
 | Stream, input or Spotify playing | `/Save?name=` | offered; unmeasured |
 
 ## Open
@@ -230,6 +230,10 @@ applied below (handoff, swell-review-76).
   trailing space (replaced or ignored, not told apart).
 
 ## Out of scope
+
+- A cover per track in a playlist: `/Browse` gives each track an
+  `/Artwork` URL with an empty `songid`, which finds none (measured
+  2026-12-02); the placeholder shows, for every BluOS playlist. #102.
 
 - Adding one track to an existing playlist (`/AddToPlaylistOptions` →
   `/AddToPlaylist`, a playlist picker): a later step, measured and scoped on
