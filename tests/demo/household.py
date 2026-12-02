@@ -261,11 +261,12 @@ class House:
             return (common + "<title1>%s</title1><title2>Late Show</title2><title3>%s</title3>"
                     "<image>/Artwork?station=0</image><streamUrl>Radio:invented</streamUrl>"
                     "<secs>0</secs><totlen>0</totlen>" % (name, name))
+        # A queue track can be sought, as measured (spec 001, #73).
         album, artist = ALBUMS[SHOWCASE_PLAYING][:2]
         track = ALBUMS[SHOWCASE_PLAYING][5][SHOWCASE_SONG]
         return (common + "<title1>%s</title1><title2>%s</title2><title3>%s</title3>"
                 "<image>/Artwork?album=%d</image><pid>%d</pid><song>%d</song>"
-                "<secs>134</secs><totlen>%d</totlen>"
+                "<secs>134</secs><totlen>%d</totlen><canSeek>1</canSeek>"
                 % (track, artist, album, SHOWCASE_PLAYING, 7, SHOWCASE_SONG,
                    duration(SHOWCASE_PLAYING, SHOWCASE_SONG)))
 
