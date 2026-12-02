@@ -62,9 +62,11 @@ Page {
     }
 
     onStatusChanged: {
-        if (status === PageStatus.Active) {
+        // In place while the page slides in.
+        if (status === PageStatus.Activating) {
             _positionAtCurrent()
-        } else {
+        }
+        if (status !== PageStatus.Active) {
             _endReordering()
         }
     }
