@@ -58,6 +58,10 @@ The existing specs are worked examples.
 - English follows the platform: US spelling ("Favorites"), short labels.
 - Dutch uses the terms of Jolla's own apps where they exist ("Wachtrij",
   "Toevoegen aan favorieten", "Verwijderen"), and "nummer(s)" for tracks.
+- German uses the terms of Jolla's own apps in the same way ("Warteschlange",
+  "Umbenennen"), and "Titel" for tracks.
+- A change that adds or changes a user-visible string updates the German,
+  Dutch and English translations in the same pull request.
 - No ellipsis in menu items, buttons or status texts ("Add player",
   "Connecting").
 - Remorse texts say what is happening ("Wachtrij wordt gewist",

@@ -43,6 +43,7 @@ SAILFISHAPP_ICONS = 86x86 108x108 128x128 172x172
 CONFIG += sailfishapp_i18n
 
 TRANSLATIONS += translations/harbour-swell-nl.ts \
+    translations/harbour-swell-de.ts \
     translations/harbour-swell-en.ts
 
 # Harbour allows files only below /usr/share/$$TARGET, so the license text
