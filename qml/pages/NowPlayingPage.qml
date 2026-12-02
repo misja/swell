@@ -216,84 +216,35 @@ Page {
                         }
                     }
 
-                    // The transport, with shuffle and repeat as the platform's
-                    // media controls show them (Sailfish.Media
-                    // MediaPlayerControlsPanel: icon Switches that follow the
-                    // state), only while the queue is the source (API 2.1). One
-                    // grid: in portrait the Switches sit in a second row under
-                    // previous and next; in landscape at both ends of the first,
-                    // so the volume stays in view.
-                    GridLayout {
+                    // The transport (Sailfish.Media MediaPlayerControlsPanel:
+                    // previous, play, next in a row), centred, so play stays in
+                    // the middle when previous or next is hidden.
+                    Row {
                         anchors.horizontalCenter: parent.horizontalCenter
                         visible: !page._empty
-                        columns: 5
-                        columnSpacing: Theme.paddingLarge
-                        rowSpacing: Theme.paddingMedium
+                        spacing: Theme.paddingLarge
 
-                        Switch {
-                            objectName: "shuffle"
-                            Layout.row: page.isLandscape ? 0 : 1
-                            Layout.column: page.isLandscape ? 0 : 1
-                            Layout.alignment: Qt.AlignCenter
-                            visible: page._queueModes
-                            icon.source: "image://theme/icon-m-shuffle"
-                            automaticCheck: false
-                            checked: _player !== null && _player.shuffle
-                            enabled: _player !== null && _player.online
-                            onClicked: _player.setShuffle(!_player.shuffle)
-                        }
                         // Hidden, not greyed, when the source has nothing to go back or
                         // forward to (plain radio: streamUrl without actions, API 4.8).
                         IconButton {
-                            Layout.row: 0
-                            Layout.column: 1
-                            Layout.alignment: Qt.AlignCenter
+                            anchors.verticalCenter: parent.verticalCenter
                             icon.source: "image://theme/icon-m-previous"
                             visible: _player && _player.canBack
                             enabled: _player && _player.online
                             onClicked: _player.back()
                         }
                         IconButton {
-                            Layout.row: 0
-                            Layout.column: 2
-                            Layout.alignment: Qt.AlignCenter
+                            anchors.verticalCenter: parent.verticalCenter
                             icon.source: _player && _player.playing ? "image://theme/icon-l-pause" : "image://theme/icon-l-play"
                             enabled: _player && _player.online
                             onClicked: _player.playing ? _player.pause() : _player.play()
                         }
                         IconButton {
-                            Layout.row: 0
-                            Layout.column: 3
-                            Layout.alignment: Qt.AlignCenter
+                            anchors.verticalCenter: parent.verticalCenter
                             icon.source: "image://theme/icon-m-next"
                             visible: _player && _player.canSkip
                             enabled: _player && _player.online
                             onClicked: _player.skip()
-                        }
-                        Switch {
-                            objectName: "repeat"
-                            Layout.row: page.isLandscape ? 0 : 1
-                            Layout.column: page.isLandscape ? 4 : 3
-                            Layout.alignment: Qt.AlignCenter
-                            visible: page._queueModes
-                            icon.source: _player !== null && _player.repeat === Player.RepeatTrack
-                                         ? "image://theme/icon-m-repeat-single" : "image://theme/icon-m-repeat"
-                            automaticCheck: false
-                            checked: _player !== null && _player.repeat !== Player.RepeatOff
-                            enabled: _player !== null && _player.online
-                            // Off, then the whole queue, then the track.
-                            onClicked: {
-                                switch (_player.repeat) {
-                                case Player.RepeatOff:
-                                    _player.setRepeat(Player.RepeatQueue)
-                                    break
-                                case Player.RepeatQueue:
-                                    _player.setRepeat(Player.RepeatTrack)
-                                    break
-                                default:
-                                    _player.setRepeat(Player.RepeatOff)
-                                }
-                            }
                         }
                     }
 
@@ -431,6 +382,51 @@ Page {
 
                 Item {
                     Layout.fillHeight: true
+                }
+            }
+        }
+
+        // Shuffle and repeat as the platform's media controls offer them: in
+        // a push-up menu below the transport (Sailfish.Media
+        // MediaPlayerControlsPanel.qml, menuComponent), only while the queue
+        // is the source (API 2.1). Hidden, not disabled, so no menu
+        // indicator is left (PulleyMenuBase.qml:118).
+        PushUpMenu {
+            visible: page._queueModes
+
+            Row {
+                width: parent.width
+
+                Switch {
+                    objectName: "shuffle"
+                    width: parent.width / 2
+                    icon.source: "image://theme/icon-m-shuffle"
+                    automaticCheck: false
+                    checked: _player !== null && _player.shuffle
+                    enabled: _player !== null && _player.online
+                    onClicked: _player.setShuffle(!_player.shuffle)
+                }
+                Switch {
+                    objectName: "repeat"
+                    width: parent.width / 2
+                    icon.source: _player !== null && _player.repeat === Player.RepeatTrack
+                                 ? "image://theme/icon-m-repeat-single" : "image://theme/icon-m-repeat"
+                    automaticCheck: false
+                    checked: _player !== null && _player.repeat !== Player.RepeatOff
+                    enabled: _player !== null && _player.online
+                    // Off, then the whole queue, then the track.
+                    onClicked: {
+                        switch (_player.repeat) {
+                        case Player.RepeatOff:
+                            _player.setRepeat(Player.RepeatQueue)
+                            break
+                        case Player.RepeatQueue:
+                            _player.setRepeat(Player.RepeatTrack)
+                            break
+                        default:
+                            _player.setRepeat(Player.RepeatOff)
+                        }
+                    }
                 }
             }
         }

@@ -71,7 +71,11 @@ track, or to move a track.
   `icon`, `checked` and `automaticCheck` is in the target's Silica
   (Switch.qml:42–47). `Sailfish.Media 1.0` is an allowed Harbour import
   (allowed_qmlimports.conf, 5.1.0.11 tooling); the panel itself is a
-  docked panel and not used.
+  docked panel and not used. The panel offers the two `Switch`es in a
+  `PushUpMenu` below previous, play and next, a `Row` of `Switch`es as the
+  menu's content, not as a row always in view (`menuComponent`,
+  MediaPlayerControlsPanel.qml:170–224, SDK target 5.1.0.11; read
+  2026-12-02, missed on 2026-11-27).
 - **azzurro** (jzbz/azzurro 6852dc7, supporting only): `/Move` confirmed on
   a Powernode with `new` as destination.
 
@@ -79,7 +83,9 @@ track, or to move a track.
 
 1. Shuffle and repeat are two buttons (Silica `Switch`es, as the platform's
    media controls) on Now Playing, below the transport
-   row. Repeat cycles off → all → one.
+   row. Repeat cycles off → all → one. Since 2026-12-02 in a push-up menu,
+   as the platform's panel (the maintainer: as Jolla as far as possible),
+   after Now Playing no longer fitted a portrait screen (seek slider, #73).
 2. Moving entries is by drag, as on the Presets page: "Reorder" in the
    Queue page's pull-down menu starts an edit mode.
 
@@ -93,17 +99,18 @@ A. **Status.** `Status` parses `shuffle` and `repeat`. `Client` exposes
    or missing values count as off.
 
 B. **Shuffle and repeat on Now Playing.**
-   - Two Silica `Switch`es with icons, in one `GridLayout` with the
-     transport buttons (QtQuick.Layouts, #63): in portrait in a second row
-     under previous and next; in landscape at both ends of the transport
-     row (shuffle left, repeat right), so the volume slider stays in view
-     (the maintainer, 2026-11-27, after the device check). Shown as the
-     platform's media controls show them (Facts):
+   - Two Silica `Switch`es with icons, side by side in a `PushUpMenu` on
+     Now Playing, in both orientations, as the platform's media controls
+     place and show them (Facts); the transport is one centred `Row` of
+     previous, play and next. Replaces the 2026-11-27 placement (a second
+     row in portrait, both ends of the transport row in landscape).
      `automaticCheck: false`, `checked` from the status; `icon-m-shuffle`;
      `icon-m-repeat`, `icon-m-repeat-single` for repeat one.
-   - Visible under the transport row's condition (`_empty`: online and
-     nothing to play, `hasContent`, `xml.h:56`), and without `streamUrl`
-     (API §2.1). Enabled while online.
+   - The menu is there under the transport row's condition (`_empty`:
+     online and nothing to play, `hasContent`, `xml.h:56`), and without
+     `streamUrl` (API §2.1): hidden (`visible`), not disabled, so no menu
+     indicator is left (PulleyMenuBase.qml:118). The `Switch`es are
+     enabled while online.
    - Shuffle sends `/Shuffle?state=` the opposite of the status; repeat
      sends the next state (2 → 0 → 1 → 2). Through the existing gate by
      path.
@@ -195,8 +202,8 @@ E. **MPRIS** keeps `hasShuffle` and `hasLoopStatus` false (spec 003): they
 | Shuffle or repeat tapped twice before the status changed | the same value twice, the second after the gate interval | the state advances once |
 | Repeat tapped | `/Repeat?state=` next value | the new state after the status |
 | Shuffle/repeat changed by another controller | — | buttons follow the status |
-| An input or stream plays | — | shuffle and repeat hidden |
-| Nothing to play (stopped, no `title1`, no stream) | — | hidden with the transport row |
+| An input or stream plays | — | no push-up menu |
+| Nothing to play (stopped, no `title1`, no stream) | — | no push-up menu, transport row hidden |
 | Player offline | — | buttons disabled |
 | Shuffle/repeat reply fails | one request | the failure notice; buttons keep the status |
 | Repeat one | — | `icon-m-repeat-single`, checked |
@@ -262,7 +269,8 @@ E. **MPRIS** keeps `hasShuffle` and `hasLoopStatus` false (spec 003): they
    shuffle on and off, the repeat cycle, the buttons hidden on an input;
    the reorder mode, a drag with hold and dwell, edge scrolling
    over unloaded rows, a tap ending the mode, a drag cancelled by
-   rotation, the Presets page's reordering unchanged; in landscape the
-   Switches at both ends of the transport row and the volume slider in
-   view; in portrait their own row; a rotation while the queue plays.
+   rotation, the Presets page's reordering unchanged; a rotation while
+   the queue plays. Since 2026-12-02: shuffle and repeat in the push-up
+   menu in both orientations, none on an input; in portrait the volume
+   slider and its label in view.
 9. A separate result review before each PR. Own code named in the PR.
