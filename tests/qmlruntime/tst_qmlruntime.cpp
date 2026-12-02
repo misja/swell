@@ -322,6 +322,7 @@ void TstQmlRuntime::shuffleAndRepeat()
     m_player->setStatus("<status etag=\"r1\"><state>play</state><prid>1</prid>"
                         "<shuffle>1</shuffle><repeat>1</repeat></status>");
     QTRY_COMPARE(call("shuffleRepeat"), QStringLiteral("true true true true"));
+    QCOMPARE(call("queueModes"), QStringLiteral("true"));
     m_player->setStatus("<status etag=\"r2\"><state>play</state><prid>1</prid>"
                         "<shuffle>0</shuffle><repeat>0</repeat></status>");
     QTRY_COMPARE(call("shuffleRepeat"), QStringLiteral("true false true false"));
@@ -329,10 +330,12 @@ void TstQmlRuntime::shuffleAndRepeat()
     m_player->setStatus("<status etag=\"r3\"><state>stream</state><prid>1</prid>"
                         "<streamUrl>Capture:x</streamUrl><repeat>2</repeat></status>");
     QTRY_COMPARE(call("shuffleRepeat"), QStringLiteral("false false false false"));
-    // Stopped without a stream: only !streaming is checked here; the page
-    // also hides the row with the transport row (_empty).
+    QCOMPARE(call("queueModes"), QStringLiteral("false"));
+    // Stopped without a stream or content: not streaming, but nothing to
+    // play (_empty), so no menu either.
     m_player->setStatus("<status etag=\"r4\"><state>stop</state><prid>1</prid></status>");
     QTRY_COMPARE(call("shuffleRepeat"), QStringLiteral("true false false false"));
+    QCOMPARE(call("queueModes"), QStringLiteral("false"));
     QCOMPARE(call("seekable"), QStringLiteral("false"));
     m_player->setStatus("<status etag=\"r5\"><state>play</state><prid>1</prid><canSeek>1</canSeek><totlen>183</totlen></status>");
     QTRY_COMPARE(call("seekable"), QStringLiteral("true"));

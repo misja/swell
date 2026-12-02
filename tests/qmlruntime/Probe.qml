@@ -126,7 +126,7 @@ Item {
     }
 
     // NowPlayingPage: shuffle and repeat (spec 009), the expressions the two
-    // Switches use.
+    // Switches and their push-up menu use.
     function setRepeatTo(name) {
         _player.setRepeat(Player[name])
         return ""
@@ -134,6 +134,10 @@ Item {
     // NowPlayingPage: the seek slider's condition (#73).
     function seekable() {
         return _player.seekable
+    }
+    // The menu's condition (_queueModes): content, and the queue as the source.
+    function queueModes() {
+        return !(_player.online && !_player.hasContent) && !_player.streaming
     }
     function shuffleRepeat() {
         return [!_player.streaming, _player.shuffle, _player.repeat !== Player.RepeatOff,
