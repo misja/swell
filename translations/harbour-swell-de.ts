@@ -76,7 +76,7 @@
     </message>
     <message>
         <location filename="../qml/pages/BrowsePage.qml" line="45"/>
-        <location filename="../qml/pages/BrowsePage.qml" line="324"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="326"/>
         <source>Shuffle</source>
         <translation>Shuffle</translation>
     </message>
@@ -107,38 +107,38 @@
     </message>
     <message>
         <location filename="../qml/pages/BrowsePage.qml" line="65"/>
-        <location filename="../qml/pages/BrowsePage.qml" line="248"/>
-        <location filename="../qml/pages/BrowsePage.qml" line="413"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="250"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="415"/>
         <source>Favorites</source>
         <translation>Favoriten</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="139"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="141"/>
         <source>Added to favorites</source>
         <translation>Zu Favoriten hinzugefügt</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="139"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="141"/>
         <source>Removed from favorites</source>
         <translation>Aus Favoriten entfernt</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="145"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="147"/>
         <source>Added to presets</source>
         <translation>Zu Presets hinzugefügt</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="147"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="149"/>
         <source>Added to the queue</source>
         <translation>Zur Warteschlange hinzugefügt</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="180"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="182"/>
         <source>Music</source>
         <translation>Musik</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/BrowsePage.qml" line="236"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="238"/>
         <source>%n tracks</source>
         <translation>
             <numerusform>%n Titel</numerusform>
@@ -146,52 +146,52 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="316"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="318"/>
         <source>Search</source>
         <translation>Suchen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="329"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="331"/>
         <source>Play album</source>
         <translation>Album abspielen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="329"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="331"/>
         <source>Play all</source>
         <translation>Alle abspielen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="460"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="462"/>
         <source>Player not reachable</source>
         <translation>Player nicht erreichbar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="463"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="465"/>
         <source>The player could not load this</source>
         <translation>Der Player konnte dies nicht laden</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="465"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="467"/>
         <source>No favorites yet</source>
         <translation>Noch keine Favoriten</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="465"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="467"/>
         <source>Nothing here</source>
         <translation>Hier ist nichts</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="469"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="471"/>
         <source>Swell will try again when it is back</source>
         <translation>Swell versucht es erneut, sobald er wieder da ist</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="473"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="475"/>
         <source>No usable answer from the player</source>
         <translation>Keine verwertbare Antwort vom Player</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="476"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="478"/>
         <source>Long press an album, artist or track and choose Add to favorites</source>
         <translation>Halte ein Album, einen Interpreten oder einen Titel gedrückt und wähle Zu Favoriten hinzufügen</translation>
     </message>
@@ -602,32 +602,32 @@
 <context>
     <name>QueuePage</name>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="93"/>
+        <location filename="../qml/pages/QueuePage.qml" line="101"/>
         <source>The queue has changed. Nothing was removed.</source>
         <translation>Die Warteschlange hat sich geändert. Es wurde nichts entfernt.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="96"/>
+        <location filename="../qml/pages/QueuePage.qml" line="104"/>
         <source>The queue has changed. Nothing was moved.</source>
         <translation>Die Warteschlange hat sich geändert. Es wurde nichts verschoben.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="97"/>
+        <location filename="../qml/pages/QueuePage.qml" line="105"/>
         <source>Nothing was moved.</source>
         <translation>Es wurde nichts verschoben.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="227"/>
+        <location filename="../qml/pages/QueuePage.qml" line="235"/>
         <source>Queue</source>
         <translation>Warteschlange</translation>
     </message>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="230"/>
+        <location filename="../qml/pages/QueuePage.qml" line="238"/>
         <source>Drag to move, tap to stop</source>
         <translation>Zum Verschieben ziehen, zum Beenden tippen</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/QueuePage.qml" line="239"/>
+        <location filename="../qml/pages/QueuePage.qml" line="247"/>
         <source>%n tracks</source>
         <translation>
             <numerusform>%n Titel</numerusform>
@@ -635,37 +635,37 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="258"/>
+        <location filename="../qml/pages/QueuePage.qml" line="269"/>
         <source>Clear queue</source>
         <translation>Warteschlange leeren</translation>
     </message>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="260"/>
+        <location filename="../qml/pages/QueuePage.qml" line="271"/>
         <source>Clearing queue</source>
         <translation>Warteschlange wird geleert</translation>
     </message>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="280"/>
+        <location filename="../qml/pages/QueuePage.qml" line="291"/>
         <source>Play a preset or an input, or add music</source>
         <translation>Spiele ein Preset oder einen Eingang ab, oder füge Musik hinzu</translation>
     </message>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="146"/>
+        <location filename="../qml/pages/QueuePage.qml" line="154"/>
         <source>Removing</source>
         <translation>Wird entfernt</translation>
     </message>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="172"/>
+        <location filename="../qml/pages/QueuePage.qml" line="180"/>
         <source>Remove</source>
         <translation>Entfernen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="253"/>
+        <location filename="../qml/pages/QueuePage.qml" line="264"/>
         <source>Reorder</source>
         <translation>Reihenfolge ändern</translation>
     </message>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="279"/>
+        <location filename="../qml/pages/QueuePage.qml" line="290"/>
         <source>Queue is empty</source>
         <translation>Warteschlange ist leer</translation>
     </message>
