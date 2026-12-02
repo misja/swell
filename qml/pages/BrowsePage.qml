@@ -55,6 +55,8 @@ Page {
             return qsTr("Remove from favorites")
         case "preset":
             return qsTr("Add preset")
+        case "delete":
+            return qsTr("Delete")
         }
         return ""
     }
@@ -145,6 +147,8 @@ Page {
                 }
             } else if (type === "preset") {
                 Notices.show(qsTr("Added to presets"), Notice.Short)
+            } else if (type === "delete") {
+                browseModel.load()   // the playlist is gone from the list
             } else if (!browseModel.startsPlayback(type)) {
                 Notices.show(qsTr("Added to the queue"), Notice.Short)
             }
@@ -339,6 +343,17 @@ Page {
 
             readonly property var _actions: model.actions
 
+            // A playlist's delete (spec 010): Silica's row remorse, as the
+            // Queue rows have; the player of this list gets the request.
+            function deleteRow(url) {
+                var player = page._player
+                remorseDelete(function() {
+                    if (player) {
+                        player.runAction(url, "delete")
+                    }
+                })
+            }
+
             // Unloaded and loaded rows have the same height, so jumps land.
             // A link to a further page (TuneIn's "Sport", …) gets an icon-sized
             // image on a normal row; albums, tracks and stations a cover.
@@ -443,7 +458,13 @@ Page {
                         model: item._actions
                         MenuItem {
                             text: page._actionText(modelData.type)
-                            onClicked: page._run(modelData.url, modelData.type)
+                            onClicked: {
+                                if (modelData.type === "delete") {
+                                    item.deleteRow(modelData.url)
+                                } else {
+                                    page._run(modelData.url, modelData.type)
+                                }
+                            }
                         }
                     }
                     MenuItem {

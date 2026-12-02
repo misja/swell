@@ -49,6 +49,8 @@ private slots:
     void presetsEmptyAndMalformed();
     void captureInputs();
     void captureInputsMalformed();
+    void saved();
+    void playlists();
 };
 
 void TstXml::status()
@@ -518,6 +520,36 @@ void TstXml::fixedGroupFields()
     QCOMPARE(s.fixedGroup, QStringLiteral("Lounge"));
     QVERIFY(s.fixedSecondary);
     QVERIFY(!s.fixedPrimary);
+}
+
+// /Save as measured on the NAD C 379 (spec 010, 2026-11-28).
+void TstXml::saved()
+{
+    const SaveReply s = parseSaved("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<saved><entries>8</entries></saved>");
+    QVERIFY(s.ok);
+    QCOMPARE(s.entries, 8);
+    // The answer to an empty name (measured).
+    const QByteArray noName = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error>No name</error>";
+    QVERIFY(!parseSaved(noName).ok);
+    QCOMPARE(parseError(noName), QStringLiteral("error"));
+    QVERIFY(!parseSaved("<saved></saved>").ok);
+    QVERIFY(!parseSaved("<saved><entries>x</entries></saved>").ok);
+}
+
+// /Playlists as measured (spec 010, 2026-11-30): the name as stored, &amp;
+// for &, # and é as UTF-8; empty without playlists.
+void TstXml::playlists()
+{
+    const Playlists p = parsePlaylists(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<playlists service=\"BluOS\">"
+            "<name image=\"/Artwork?service=LocalMusic&amp;fn=x\">A &amp; B #1 \xc3\xa9</name>"
+            "<name image=\"/Artwork?service=LocalMusic&amp;fn=y\">Second</name></playlists>");
+    QVERIFY(p.ok);
+    QCOMPARE(p.names, QStringList({ QString::fromUtf8("A & B #1 \xc3\xa9"), QStringLiteral("Second") }));
+    const Playlists none = parsePlaylists("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<playlists service=\"BluOS\"></playlists>");
+    QVERIFY(none.ok);
+    QVERIFY(none.names.isEmpty());
+    QVERIFY(!parsePlaylists("<error>x</error>").ok);
 }
 
 QTEST_GUILESS_MAIN(TstXml)

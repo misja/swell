@@ -76,7 +76,7 @@
     </message>
     <message>
         <location filename="../qml/pages/BrowsePage.qml" line="45"/>
-        <location filename="../qml/pages/BrowsePage.qml" line="326"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="330"/>
         <source>Shuffle</source>
         <translation>Willekeurig</translation>
     </message>
@@ -106,39 +106,44 @@
         <translation>Preset toevoegen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="65"/>
-        <location filename="../qml/pages/BrowsePage.qml" line="250"/>
-        <location filename="../qml/pages/BrowsePage.qml" line="415"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="59"/>
+        <source>Delete</source>
+        <translation>Verwijderen</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/BrowsePage.qml" line="67"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="254"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="430"/>
         <source>Favorites</source>
         <translation>Favorieten</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="141"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="143"/>
         <source>Added to favorites</source>
         <translation>Toegevoegd aan favorieten</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="141"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="143"/>
         <source>Removed from favorites</source>
         <translation>Verwijderd uit favorieten</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="147"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="149"/>
         <source>Added to presets</source>
         <translation>Toegevoegd aan presets</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="149"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="153"/>
         <source>Added to the queue</source>
         <translation>Toegevoegd aan de wachtrij</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="182"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="186"/>
         <source>Music</source>
         <translation>Muziek</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/BrowsePage.qml" line="238"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="242"/>
         <source>%n tracks</source>
         <translation>
             <numerusform>%n nummer</numerusform>
@@ -146,52 +151,52 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="318"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="322"/>
         <source>Search</source>
         <translation>Zoeken</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="331"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="335"/>
         <source>Play album</source>
         <translation>Album afspelen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="331"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="335"/>
         <source>Play all</source>
         <translation>Alles afspelen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="462"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="483"/>
         <source>Player not reachable</source>
         <translation>Speler niet bereikbaar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="465"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="486"/>
         <source>The player could not load this</source>
         <translation>De speler kon dit niet laden</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="467"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="488"/>
         <source>No favorites yet</source>
         <translation>Nog geen favorieten</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="467"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="488"/>
         <source>Nothing here</source>
         <translation>Hier staat niets</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="471"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="492"/>
         <source>Swell will try again when it is back</source>
         <translation>Swell probeert het opnieuw zodra hij terug is</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="475"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="496"/>
         <source>No usable answer from the player</source>
         <translation>Geen bruikbaar antwoord van de speler</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BrowsePage.qml" line="478"/>
+        <location filename="../qml/pages/BrowsePage.qml" line="499"/>
         <source>Long press an album, artist or track and choose Add to favorites</source>
         <translation>Houd een album, artiest of nummer ingedrukt en kies Toevoegen aan favorieten</translation>
     </message>
@@ -635,17 +640,22 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="269"/>
+        <location filename="../qml/pages/QueuePage.qml" line="264"/>
+        <source>Save as playlist</source>
+        <translation>Opslaan als afspeellijst</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/QueuePage.qml" line="278"/>
         <source>Clear queue</source>
         <translation>Wachtrij wissen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="271"/>
+        <location filename="../qml/pages/QueuePage.qml" line="280"/>
         <source>Clearing queue</source>
         <translation>Wachtrij wordt gewist</translation>
     </message>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="291"/>
+        <location filename="../qml/pages/QueuePage.qml" line="300"/>
         <source>Play a preset or an input, or add music</source>
         <translation>Speel een preset of ingang af, of voeg muziek toe</translation>
     </message>
@@ -660,12 +670,12 @@
         <translation>Verwijderen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="264"/>
+        <location filename="../qml/pages/QueuePage.qml" line="273"/>
         <source>Reorder</source>
         <translation>Volgorde wijzigen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/QueuePage.qml" line="290"/>
+        <location filename="../qml/pages/QueuePage.qml" line="299"/>
         <source>Queue is empty</source>
         <translation>Wachtrij is leeg</translation>
     </message>
@@ -682,6 +692,19 @@
         <location filename="../qml/pages/RenamePresetDialog.qml" line="27"/>
         <source>Name</source>
         <translation>Naam</translation>
+    </message>
+</context>
+<context>
+    <name>SavePlaylistDialog</name>
+    <message>
+        <location filename="../qml/pages/SavePlaylistDialog.qml" line="49"/>
+        <source>Playlist name</source>
+        <translation>Naam van afspeellijst</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SavePlaylistDialog.qml" line="50"/>
+        <source>This replaces the playlist %1.</source>
+        <translation>Dit vervangt de afspeellijst %1.</translation>
     </message>
 </context>
 <context>
@@ -726,6 +749,11 @@
         <location filename="../qml/harbour-swell.qml" line="27"/>
         <source>The player did not accept that.</source>
         <translation>De speler weigerde dat.</translation>
+    </message>
+    <message>
+        <location filename="../qml/harbour-swell.qml" line="29"/>
+        <source>Saved as %1</source>
+        <translation>Opgeslagen als %1</translation>
     </message>
 </context>
 </TS>

@@ -36,6 +36,15 @@ private slots:
     void clearReadsNothingAfterwards();
     void aSavedQueueWithAllRowsLoadedIsKept();
     void startedDuringASaveLagDoesNotReloadAgain();
+    void ownSaveSendsTheNameEncoded();
+    void removeAndMoveAfterAnOwnSaveAreSent();
+    void ownSaveOfALongQueue();
+    void ownSaveEncodesEveryReservedCharacter();
+    void clearDuringAnOwnSave();
+    void deleteUrlIsSentAsGiven();
+    void aFailedSaveIsReported();
+    void noSaveWhileAnEditRuns();
+    void playlistNamesAreRead();
     void aWindowReadAfterASaveReloadsOnce();
     void aWindowDroppedDuringAnOwnEditLoadsAfterIt();
     void aChangeDuringAnOwnEditIsHandledAfterIt();
@@ -105,6 +114,7 @@ private:
     bool m_failShuffle = false;
     bool m_failMove = false;
     bool m_moveAlsoDeletes = false;   // another controller removes entry 0 meanwhile
+    QStringList m_playlists;   // the player's playlists by name
 };
 
 void TstQueue::init()
@@ -142,6 +152,28 @@ void TstQueue::init()
         if (m_bumpOnDelete)
             ++m_pid;   // the queue id changes on every modification (section 5.1)
         return "<deleted>" + QByteArray::number(id) + "</deleted>";
+    });
+    // /Save and /Playlists as measured on the NAD C 379 (spec 010,
+    // 2026-11-28 and 2026-11-30): a save raises the queue id and keeps the
+    // status (saved(), #96); a name already stored is replaced; an empty
+    // name is <error>No name</error>. Names are compared exactly. Not
+    // modelled: leading and trailing spaces (not told apart on the player).
+    m_playlists.clear();
+    m_player->handle(QStringLiteral("/Save"), [this](const QUrlQuery &q) -> QByteArray {
+        const QString name = q.queryItemValue(QStringLiteral("name"), QUrl::FullyDecoded);
+        if (name.isEmpty())
+            return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<error>No name</error>";
+        if (!m_playlists.contains(name))
+            m_playlists << name;
+        saved();
+        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<saved><entries>"
+                + QByteArray::number(m_queue.size()) + "</entries></saved>";
+    });
+    m_player->handle(QStringLiteral("/Playlists"), [this](const QUrlQuery &) -> QByteArray {
+        QByteArray xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<playlists service=\"BluOS\">";
+        for (const QString &name : m_playlists)
+            xml += "<name image=\"/Artwork?service=LocalMusic&amp;fn=x\">" + name.toHtmlEscaped().toUtf8() + "</name>";
+        return xml + "</playlists>";
     });
     m_player->handle(QStringLiteral("/Clear"), [this](const QUrlQuery &) {
         m_queue.clear();
@@ -587,6 +619,167 @@ void TstQueue::aSavedQueueWithAllRowsLoadedIsKept()
     QTRY_COMPARE(q->pid(), QString::number(m_pid));
     QTest::qWait(600);
     QVERIFY(m_player->requests(QStringLiteral("/Playlist")).size() <= reads + 1);
+}
+
+// The name as the dialog gives it, percent-encoded (spec 010, AC 5).
+void TstQueue::ownSaveSendsTheNameEncoded()
+{
+    m_queue = m_queue.mid(0, 8);
+    startClient();
+    QSignalSpy savedAs(m_client, &Client::queueSaved);
+    const QString name = QString::fromUtf8("A & B #1 \xc3\xa9");
+    m_client->saveQueue(name);
+    QTRY_COMPARE(savedAs.size(), 1);
+    QCOMPARE(savedAs.first().first().toString(), name);
+    const QList<FakePlayer::Request> saves = m_player->requests(QStringLiteral("/Save"));
+    QCOMPARE(saves.size(), 1);
+    QCOMPARE(saves.first().target, QByteArray("/Save?name=A%20%26%20B%20%231%20%C3%A9"));
+    QCOMPARE(m_playlists, QStringList({ name }));
+}
+
+// After its own save the client adopts the new id, so a remove and a move
+// right after it are sent, not refused (spec 010; the status keeps its pid).
+void TstQueue::removeAndMoveAfterAnOwnSaveAreSent()
+{
+    m_queue = m_queue.mid(0, 8);
+    startClient();
+    QueueModel *q = m_client->queue();
+    q->setActive(true);
+    QTRY_COMPARE(title(7), QStringLiteral("Track 7"));
+    QTRY_VERIFY(!q->loading());
+    QSignalSpy refreshes(q, &QueueModel::reloaded);
+    m_client->saveQueue(QStringLiteral("Mine"));
+    QTRY_COMPARE(q->pid(), QString::number(m_pid));
+    QTRY_VERIFY(!m_client->queueEditing());
+    QCOMPARE(refreshes.size(), 0);
+    QSignalSpy removeRefused(m_client, &Client::removeRefused);
+    m_client->removeQueueEntry(3, q->pid(), q->identityAt(3));
+    QTRY_COMPARE(m_player->requests(QStringLiteral("/Delete")).size(), 1);
+    QTRY_VERIFY(!m_client->queueEditing());
+    QCOMPARE(removeRefused.size(), 0);
+    QSignalSpy moveRefused(m_client, &Client::moveRefused);
+    m_client->moveQueueEntry(3, 1, q->pid(), q->identityAt(3));
+    QTRY_COMPARE(m_player->requests(QStringLiteral("/Move")).size(), 1);
+    QCOMPARE(moveRefused.size(), 0);
+}
+
+// A queue longer than the rows read: the id is adopted all the same.
+void TstQueue::ownSaveOfALongQueue()
+{
+    startClient();
+    QueueModel *q = m_client->queue();
+    q->setActive(true);
+    QTRY_COMPARE(title(3), QStringLiteral("Track 3"));
+    QTRY_VERIFY(!q->loading());
+    m_client->saveQueue(QStringLiteral("Long"));
+    QTRY_COMPARE(q->pid(), QString::number(m_pid));
+    QTRY_VERIFY(!m_client->queueEditing());
+    m_client->removeQueueEntry(3, q->pid(), q->identityAt(3));
+    QTRY_COMPARE(m_player->requests(QStringLiteral("/Delete")).size(), 1);
+}
+
+// + and % percent-encoded too, as for preset names: + would otherwise go
+// out as is (QUrlQuery), and the player writes + for a space in its own
+// URLs (measured, spec 010).
+void TstQueue::ownSaveEncodesEveryReservedCharacter()
+{
+    m_queue = m_queue.mid(0, 8);
+    startClient();
+    QSignalSpy savedAs(m_client, &Client::queueSaved);
+    const QString name = QStringLiteral("C++ 100% %41");
+    m_client->saveQueue(name);
+    QTRY_COMPARE(savedAs.size(), 1);
+    QCOMPARE(m_player->requests(QStringLiteral("/Save")).first().target,
+             QByteArray("/Save?name=C%2B%2B%20100%25%20%2541"));
+    QCOMPARE(m_playlists, QStringList({ name }));
+}
+
+// A clear while the save is in flight: the rows follow the clear, and the
+// edit ends.
+void TstQueue::clearDuringAnOwnSave()
+{
+    m_queue = m_queue.mid(0, 8);
+    startClient();
+    QueueModel *q = m_client->queue();
+    q->setActive(true);
+    QTRY_COMPARE(title(7), QStringLiteral("Track 7"));
+    QTRY_VERIFY(!q->loading());
+    m_player->delay(QStringLiteral("/Save"), 800);
+    m_client->saveQueue(QStringLiteral("Mine"));
+    QTRY_VERIFY(m_client->queueEditing());
+    m_client->clearQueue();
+    QTRY_COMPARE(q->length(), 0);
+    QTRY_VERIFY(!m_client->queueEditing());
+    QTest::qWait(600);
+    QCOMPARE(q->length(), 0);
+    QCOMPARE(q->pid(), QString::number(m_pid));
+}
+
+// A playlist's delete goes out as the player gave it (spec 010, AC 5).
+void TstQueue::deleteUrlIsSentAsGiven()
+{
+    startClient();
+    QSignalSpy done(m_client, &Client::actionDone);
+    // A playlist delete's answer as measured: <deleted><name></deleted>.
+    m_player->handle(QStringLiteral("/Delete"), [](const QUrlQuery &) -> QByteArray {
+        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<deleted>A &amp; B #1</deleted>";
+    });
+    m_client->runAction(QStringLiteral("/Delete?name=A+%26+B+%231&service=BluOS"), QStringLiteral("delete"));
+    QTRY_COMPARE(done.size(), 1);
+    QCOMPARE(done.first().first().toString(), QStringLiteral("delete"));
+    QCOMPARE(m_player->requests(QStringLiteral("/Delete")).first().target,
+             QByteArray("/Delete?name=A+%26+B+%231&service=BluOS"));
+}
+
+void TstQueue::aFailedSaveIsReported()
+{
+    m_queue = m_queue.mid(0, 8);
+    startClient();
+    QSignalSpy failed(m_client, &Client::commandFailed);
+    QSignalSpy savedAs(m_client, &Client::queueSaved);
+    m_client->saveQueue(QString());   // the dialog never sends this; the player's answer
+    QTRY_COMPARE(failed.size(), 1);
+    QCOMPARE(failed.first().first().toString(), QStringLiteral("/Save"));
+    QCOMPARE(savedAs.size(), 0);
+    QVERIFY(!m_client->queueEditing());
+    m_player->failWith(QStringLiteral("/Save"), 500);   // invented: an HTTP failure
+    m_client->saveQueue(QStringLiteral("Mine"));
+    QTRY_COMPARE(failed.size(), 2);
+    QVERIFY(!m_client->queueEditing());
+    QVERIFY(m_playlists.isEmpty());
+}
+
+void TstQueue::noSaveWhileAnEditRuns()
+{
+    m_queue = m_queue.mid(0, 8);
+    startClient();
+    QueueModel *q = m_client->queue();
+    q->setActive(true);
+    QTRY_COMPARE(title(7), QStringLiteral("Track 7"));
+    m_player->delay(QStringLiteral("/Delete"), 1000);
+    m_client->removeQueueEntry(3, q->pid(), q->identityAt(3));
+    QTRY_VERIFY(m_client->queueEditing());
+    QSignalSpy failed(m_client, &Client::commandFailed);
+    m_client->saveQueue(QStringLiteral("Mine"));
+    QCOMPARE(failed.size(), 1);
+    QCOMPARE(failed.first().first().toString(), QStringLiteral("/Save"));
+    QTest::qWait(300);
+    QCOMPARE(m_player->requests(QStringLiteral("/Save")).size(), 0);
+}
+
+void TstQueue::playlistNamesAreRead()
+{
+    m_playlists = QStringList({ QString::fromUtf8("A & B #1 \xc3\xa9"), QStringLiteral("Second") });
+    startClient();
+    QSignalSpy changed(m_client, &Client::playlistNamesChanged);
+    m_client->refreshPlaylistNames();
+    QTRY_COMPARE(m_client->playlistNames(), m_playlists);
+    QCOMPARE(changed.size(), 1);
+    // A failed read: no names, so no warning (spec 010).
+    m_player->failWith(QStringLiteral("/Playlists"), 500);   // invented: an HTTP failure
+    QTest::qWait(1100);   // one read per second per resource
+    m_client->refreshPlaylistNames();
+    QTRY_VERIFY(m_client->playlistNames().isEmpty());
 }
 
 void TstQueue::startedDuringASaveLagDoesNotReloadAgain()

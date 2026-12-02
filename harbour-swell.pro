@@ -26,6 +26,7 @@ DISTFILES += qml/harbour-swell.qml \
     qml/pages/DragReorder.qml \
     qml/pages/PresetsPage.qml \
     qml/pages/RenamePresetDialog.qml \
+    qml/pages/SavePlaylistDialog.qml \
     qml/pages/PresetTile.qml \
     qml/pages/BrowsePage.qml \
     qml/pages/LetterIndex.qml \

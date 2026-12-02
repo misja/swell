@@ -26,6 +26,7 @@ ApplicationWindow {
             console.warn("Command", path, "failed:", error)
             Notices.show(qsTr("The player did not accept that."), Notice.Short)
         }
+        onQueueSaved: Notices.show(qsTr("Saved as %1").arg(name), Notice.Short)
     }
 
     ConfigurationValue {

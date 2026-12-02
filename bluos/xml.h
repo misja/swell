@@ -135,6 +135,24 @@ struct VolumeReply {
     bool mute = false;
 };
 
+// The answer to /Save (API v1.7 section 5): the number of entries saved, as
+// <saved><entries>N</entries></saved> (measured, spec 010).
+struct SaveReply {
+    bool ok = false;
+    QString error;
+
+    int entries = -1;
+};
+
+// /Playlists (API v1.7): the player's playlists by name, as stored, in
+// <name> elements of <playlists> (measured, spec 010).
+struct Playlists {
+    bool ok = false;
+    QString error;
+
+    QStringList names;
+};
+
 // /Presets (section 6.1). Ids are not sequential; play a preset by its id.
 struct Preset {
     int id = 0;
@@ -256,6 +274,8 @@ SyncStatus parseSyncStatus(const QByteArray &xml);
 GroupAdd parseGroupAdd(const QByteArray &xml);
 VolumeReply parseVolume(const QByteArray &xml);
 UpgradeCheck parseUpgradeCheck(const QByteArray &xml);
+SaveReply parseSaved(const QByteArray &xml);
+Playlists parsePlaylists(const QByteArray &xml);
 // The message of an <error> document (API 7.1), "error" when it has none;
 // empty when the document is not an <error>.
 QString parseError(const QByteArray &xml);

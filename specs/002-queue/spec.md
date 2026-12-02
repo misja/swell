@@ -140,7 +140,12 @@ repeat.
      another controller, and a failed first read of a refresh retried;
    - a reply with another `id` reads the queue again once; after a save
      (status `pid` behind): no reload while all rows are loaded, none on
-     repeated status replies, the current entry kept, removes allowed;
+     repeated status replies, the current entry kept; removes allowed when
+     the rows were read after the save, and after Swell's own save, whose
+     id it adopts (spec 010). Known gap, accepted (the maintainer,
+     2026-12-02): after another controller's save of a queue whose rows
+     are all loaded, a remove or move is refused until the next play or
+     pause (test double, not the device);
      a window dropped during an own edit and a change reported during it
      are handled after it;
    - a failed read is retried;
