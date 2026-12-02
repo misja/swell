@@ -1,7 +1,7 @@
 # Feature specification — 010 playlists: saving the queue, deleting a playlist
 
-Status: 2026-11-28, draft. Scope/design review by a separate agent pending.
-No code yet.
+Status: 2026-12-02, draft. Second scope review by a separate agent
+applied (handoff, swell-review-76-2). No code yet.
 
 ## Owner and linked issue
 
@@ -94,6 +94,12 @@ to delete a saved playlist again.
   - `BrowsePage.onActionDone` shows "Added to the queue" for every action
     that does not start playback; a delete would land there.
   - No `/Playlists` request or parser exists yet.
+  - After a save of a queue whose rows are all loaded (50 or fewer), the
+    rows keep the old id (spec 002, #96), while a remove and a move need the
+    player's id to equal it (`Client::processRemovals`,
+    `Client::moveQueueEntry`): both are refused with "The queue has changed"
+    until the next play or pause. Confirmed on the test double
+    (2026-12-02), not on the device.
   - Presets delete with a remorse (spec 008); the rename dialog follows
     Jolla's `Sailfish/FileManager/RenameDialog.qml` (spec 008 I).
 
@@ -113,14 +119,25 @@ applied below (handoff, swell-review-76).
 
 ### Library (`bluos/`)
 
-- `Client::saveQueue(name)` sends `/Save?name=<pct>` (`encoded(QUrlQuery)`).
-  An empty trimmed name is refused without a request. Success only on a
-  parsed `<saved><entries>N</entries></saved>` → `queueSaved(name)`;
-  `<error>`, an HTTP error or no answer → `commandFailed`.
+- `Client::saveQueue(name)` sends `/Save?name=<pct>` (`encoded(QUrlQuery)`)
+  with the name it gets; the dialog trims it. Success only on a parsed
+  `<saved><entries>N</entries></saved>` → `queueSaved(name)`; `<error>`
+  (measured: `No name` for an empty name), an HTTP error or no answer →
+  `commandFailed`.
+- After `<saved>` the library reads the queue's new id as after its own
+  delete (`Client::adoptQueueId`): one window read; the id is adopted when
+  the player's queue has the same length and the same entry there,
+  otherwise the queue is read again. A remove or move after the save is then
+  checked against the new id (the maintainer, 2026-12-02, option a of the
+  second scope review). A save by another controller is not covered: see
+  Open.
 - `Client::fetchPlaylistNames()` reads `/Playlists` (API v1.7) and reports
   the names, for the replace warning. Its parser follows the measured reply
-  (`<name>` elements of `<playlists>`, 2026-11-30).
+  (the text of the `<name>` elements of `<playlists>`, `&amp;` decoded,
+  2026-11-30); it does not read `image`.
 - Deleting needs nothing new: `runAction` sends the player's `delete` URL.
+  `delete` is passed on wherever the player offers it; it was seen only on
+  BluOS playlists (measured 2026-11-28), elsewhere unmeasured.
 
 ### App (`src/`, `qml/`)
 
@@ -134,20 +151,33 @@ applied below (handoff, swell-review-76).
   favourites); a failure shows the usual notice. Cancelling sends nothing.
 - The Queue page's pull-down menu gets "Save as playlist", enabled when the
   queue has entries, the player is online, and no reordering or removal is
-  in progress.
+  in progress. With an empty queue the pull-down menu is hidden (spec 002).
+  It is offered whatever plays; a save while a stream, an input or Spotify
+  plays is unmeasured.
 - `SavePlaylistDialog.qml` follows Jolla Media player's new-playlist dialog
   (`com/jolla/mediaplayer/NewPlaylistDialog.qml`, jolla-mediaplayer 1.3.27,
   Sailfish OS 5.2.0.22): `Dialog`, `DialogHeader`, an empty `TextField`
   with the placeholder "Playlist name", `EnterKey`; only a non-empty
-  trimmed name can be accepted. No pre-filled name, no further choices. When the name equals an existing playlist's
+  trimmed name can be accepted; the trimmed name is sent. No pre-filled
+  name, no further choices. When the name equals an existing playlist's
   (exact, trimmed: as the player compares, measured 2026-11-30), a label
-  says that playlist is replaced. The names come
-  from `fetchPlaylistNames` when the dialog opens.
+  says that playlist is replaced. The names come from `fetchPlaylistNames`
+  when the dialog opens; a playlist added elsewhere meanwhile gets no
+  warning. The dialog keeps the player it was opened for, as
+  `_deletePreset` keeps its player.
+- Own additions to the Media player dialog, named: the replace label
+  (decision 1) and the `/Playlists` read behind it.
 - `queueSaved` → a notice "Saved as %1".
 - The queue's `id` rises after a save; `QueueModel` handles it as spec 002
-  describes (#96). Checked on the device that the list does not jump.
-- Strings in de, nl and en: "Save as playlist", "Name", the replace
-  warning, "Saved as %1", "Delete".
+  describes (#96), and the library adopts it (above). To check on the
+  device: the list does not jump, and a row can be removed and moved right
+  after the save.
+- Strings in de, nl and en: "Save as playlist" (menu item); the dialog
+  header as in Media player's `NewPlaylistDialog.qml` (to be read on the
+  device before the build); "Playlist name" (placeholder); "This replaces
+  the playlist %1." (label); "Saved as %1" (notice); "Delete" (menu item);
+  the remorse text is Silica's. Exact German and Dutch in the translation files,
+  checked against Jolla's catalogs where Jolla has the term.
 
 ## End states
 
@@ -163,13 +193,24 @@ applied below (handoff, swell-review-76).
 | Delete, remorse cancelled | nothing | unchanged |
 | Delete fails | the `delete` URL | failure notice; list unchanged |
 | Last playlist deleted | the `delete` URL | the list read again is empty (measured: `type="playlists"` without items); the Music root keeps its Playlists row until Music is opened again |
-| Names cannot be read | `/Playlists` fails | no warning; saving still possible |
+| Names cannot be read, or not yet | `/Playlists` fails or is pending | no warning; saving still possible |
+| Playlist added elsewhere while the dialog is open | `/Save?name=` | no warning; the player replaces it (measured) |
+| Player switched or offline while the dialog is open | the save goes to the player it was opened for; offline: failure notice | — |
+| Remove or move right after the save | the edit, checked against the adopted id | as before the save |
+| Delete, player switched or offline during the remorse | the `delete` URL to the player of the list, or nothing if it is gone | failure notice when it fails |
+| Delete, Music page left during the remorse | Silica's remorse runs on the row as it does elsewhere; to check on the device | — |
+| Stream, input or Spotify playing | `/Save?name=` | offered; unmeasured |
 
 ## Open
 
-- After a save the `/Playlist` id rises while `/Status` keeps its `pid`
-  until the next play or pause (measured, #96; spec 002). The queue model
-  handling this is #96; this feature builds on it.
+- A save by another controller of a queue whose rows are all loaded leaves
+  the rows at the old id, and Swell refuses a remove or move until the next
+  play or pause (Facts, Swell today). This feature covers only Swell's own
+  save; the other case is outside #76.
+- Unmeasured: `/Save` and `/Playlists` error forms other than `No name`; a
+  name-length limit; how long `/Save` takes on a long queue; whether a
+  queue with streaming-service tracks saves completely; a leading or
+  trailing space (replaced or ignored, not told apart).
 
 ## Out of scope
 
@@ -178,6 +219,9 @@ applied below (handoff, swell-review-76).
   its own (#76).
 - Renaming or editing a playlist: the player offers neither.
 - Saving to another service (`/AddToPlaylistOptions?saveQueue=1`).
+- The queue's `name`, `modified` and a playlist's `image` (measured above):
+  not shown or read. No pre-filled name and no save over the loaded
+  playlist (decision 2).
 - Spotify (the maintainer, 2026-11-29): a separate case, not part of this
   feature. Its queue is not the player's queue (Spotify Connect); what Save
   does while Spotify plays is neither designed nor measured here.
@@ -190,8 +234,12 @@ applied below (handoff, swell-review-76).
 3. A failure is shown; offline the item is disabled.
 4. A saved playlist's menu in Music offers Delete; after the remorse it is
    gone; cancelling keeps it.
-5. Tests: the exact `/Save` and `/Delete` requests; the answers above with a
-   double that follows the measurement; the end states; translations de,
-   nl, en.
+5. Tests: the exact requests, with a name holding `&`, `#` and `é`:
+   `/Save?name=` percent-encoded and the `delete` URL sent as the player
+   gave it; `offered("delete")`; `/Playlists` parsed with `&amp;` and empty;
+   the answers above with a double that follows the measurement (only
+   measured behaviour modelled; anything else marked invented); the end
+   states; a remove and a move right after the save are sent; translations
+   de, nl, en.
 6. On the device: save, play, an existing name (per decision 1), delete,
-   cancel.
+   cancel, remove a row right after the save.
