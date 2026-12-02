@@ -8,8 +8,9 @@ A Sailfish OS controller for BluOS players.
   shuffle, repeat and volume
 - Play, add, rename, reorder and delete presets, also radio stations, and
   switch inputs
-- View the play queue, reorder it and remove tracks
-- Browse your music: library, radio and streaming services, and search
+- View the play queue, reorder it, remove tracks and save it as a playlist
+- Browse your music: library, playlists, radio and streaming services, and
+  search
 - Group players, with group volume and each player's own volume
 - Control playback from the cover and the lock screen
 - Update a player's firmware
@@ -40,7 +41,7 @@ from. There is no account, and no data is collected or shared.
 
 ## Translations
 
-Swell is available in English and Dutch. Translations are in
+Swell is available in English, Dutch and German. Translations are in
 `translations/`.
 
 ## License
