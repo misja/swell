@@ -985,6 +985,51 @@ void Client::clearQueue()
     });
 }
 
+void Client::saveQueue(const QString &name)
+{
+    if (queueEditing()) {
+        emit commandFailed(QStringLiteral("/Save"), QStringLiteral("a queue edit runs"));
+        return;
+    }
+    // As an own delete: removes and moves wait, and a window read with the
+    // new id meanwhile is asked for again once it is adopted.
+    setEditing(true);
+    m_queue->setHoldPid(true);
+    const int generation = m_queue->generation();
+    // Every reserved character encoded, as for preset names: QUrlQuery would
+    // leave + alone, which the player may read as a space.
+    const QString query = QStringLiteral("name=") + QString::fromLatin1(QUrl::toPercentEncoding(name));
+    fetch(QStringLiteral("/Save"), query, [this, name, generation](const QByteArray &body) {
+        const SaveReply saved = parseSaved(body);
+        if (!saved.ok) {
+            const QString error = parseError(body);
+            emit commandFailed(QStringLiteral("/Save"), body.isEmpty() ? QStringLiteral("no answer")
+                                                                       : error.isEmpty() ? saved.error : error);
+            finishEdit();
+            return;
+        }
+        emit queueSaved(name);
+        if (m_queue->generation() != generation) {
+            m_queue->reload();
+            finishEdit();
+            return;
+        }
+        adoptQueueId(qMax(0, m_queue->currentIndex()));
+    });
+}
+
+void Client::refreshPlaylistNames()
+{
+    fetch(QStringLiteral("/Playlists"), QString(), [this](const QByteArray &body) {
+        const Playlists playlists = parsePlaylists(body);
+        const QStringList names = playlists.ok ? playlists.names : QStringList();
+        if (names != m_playlistNames) {
+            m_playlistNames = names;
+            emit playlistNamesChanged();
+        }
+    });
+}
+
 QString Client::encoded(const QUrlQuery &query)
 {
     return query.query(QUrl::FullyEncoded);

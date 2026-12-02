@@ -64,6 +64,8 @@ bool QmlBrowseModel::offered(const QString &type)
         QStringLiteral("add-shuffle"), QStringLiteral("favourite-add"), QStringLiteral("favourite-delete"),
         // Not in the API's list; the NAD sends it on stations (spec 008).
         QStringLiteral("preset"),
+        // A BluOS playlist's (measured, spec 010).
+        QStringLiteral("delete"),
     };
     return types.contains(type);
 }

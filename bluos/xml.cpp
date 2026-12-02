@@ -400,6 +400,38 @@ VolumeReply parseVolume(const QByteArray &xml)
     return v;
 }
 
+SaveReply parseSaved(const QByteArray &xml)
+{
+    SaveReply s;
+    QXmlStreamReader reader(xml);
+    if (!enterRoot(reader, "saved", &s.error))
+        return s;
+    while (reader.readNextStartElement()) {
+        if (reader.name() == QLatin1String("entries"))
+            s.entries = toInt(reader.readElementText(), -1);
+        else
+            reader.skipCurrentElement();
+    }
+    s.ok = finish(reader, &s.error) && s.entries >= 0;
+    return s;
+}
+
+Playlists parsePlaylists(const QByteArray &xml)
+{
+    Playlists p;
+    QXmlStreamReader reader(xml);
+    if (!enterRoot(reader, "playlists", &p.error))
+        return p;
+    while (reader.readNextStartElement()) {
+        if (reader.name() == QLatin1String("name"))
+            p.names.append(reader.readElementText());
+        else
+            reader.skipCurrentElement();
+    }
+    p.ok = finish(reader, &p.error);
+    return p;
+}
+
 UpgradeCheck parseUpgradeCheck(const QByteArray &xml)
 {
     UpgradeCheck u;

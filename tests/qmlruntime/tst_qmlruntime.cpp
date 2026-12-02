@@ -69,7 +69,7 @@ static QByteArray album(int i, const QByteArray &extra = QByteArray())
     return "<item browseKey=\"Lib:Album/" + n + "\" text=\"Album " + n + "\" text2=\"Nobody\" type=\"album\">"
            "<contextMenu>" + extra + "<item actionURL=\"/Add?album=" + n
            + "&amp;where=last\" text=\"Add last\" type=\"addAll-last\"/>"
-             "<item actionURL=\"/Delete?x=1\" text=\"Delete\" type=\"delete\"/></contextMenu></item>";
+             "<item actionURL=\"/Share?x=1\" text=\"Share\" type=\"share\"/></contextMenu></item>";
 }
 
 static QByteArray section(const QByteArray &letter, const QByteArray &count)
@@ -115,7 +115,13 @@ void TstQmlRuntime::initTestCase()
         if (key == QLatin1String("List"))
             return "<browse type=\"albums\">"
                    + album(0, "<item actionURL=\"/Add?album=0&amp;shuffle=1\" text=\"Shuffle\" type=\"add-shuffle\"/>")
-                   + album(1) + "</browse>";
+                   + album(1)
+                   // A BluOS playlist's menu as measured (spec 010, 2026-11-28):
+                   // its delete, the name percent-encoded.
+                   + "<item browseKey=\"BluOS:MG/BluOS-Playlist?playlist=A%26B\" text=\"A&amp;B\" type=\"playlist\">"
+                     "<contextMenu><item actionURL=\"/Add?playnow=1&amp;service=BluOS&amp;name=A%26B\" text=\"Play now\" type=\"add-now\"/>"
+                     "<item actionURL=\"/Delete?name=A%26B&amp;service=BluOS\" text=\"Delete\" type=\"delete\"/>"
+                     "</contextMenu></item></browse>";
         // Airable as measured (spec 008 H): the key carries preset_url, the
         // menu no preset action; the second station has the player's own.
         if (key == QLatin1String("Stations"))
@@ -371,10 +377,13 @@ void TstQmlRuntime::reorderCancelAndReload()
 
 void TstQmlRuntime::rowActions()
 {
-    // Unknown types (delete) are not offered.
+    // Unknown types (an invented "share") are not offered.
     QCOMPARE(call("rowActions", 0),
              QStringLiteral("2:add-shuffle Shuffle /Add?album=0&shuffle=1|addAll-last Add last /Add?album=0&where=last"));
     QCOMPARE(call("rowActions", 1), QStringLiteral("1:addAll-last Add last /Add?album=1&where=last"));
+    // A playlist's delete is offered, its URL as the player gave it (spec 010).
+    QCOMPARE(call("rowActions", 2),
+             QStringLiteral("2:add-now Play now /Add?playnow=1&service=BluOS&name=A%26B|delete Delete /Delete?name=A%26B&service=BluOS"));
 }
 
 void TstQmlRuntime::whatBrowsePageAsks()
@@ -383,11 +392,11 @@ void TstQmlRuntime::whatBrowsePageAsks()
     for (const char *type : { "add-now", "addAll-now", "add-shuffle" })
         QVERIFY2(m.startsPlayback(QLatin1String(type)), type);
     for (const char *type : { "add-next", "add-last", "addAll-next", "addAll-last", "favourite-add",
-                              "favourite-delete", "preset" })
+                              "favourite-delete", "preset", "delete" })
         QVERIFY2(!m.startsPlayback(QLatin1String(type)), type);
     for (const char *type : { "favourite-add", "favourite-delete" })
         QVERIFY2(m.changesFavourites(QLatin1String(type)), type);
-    for (const char *type : { "add-now", "add-last", "preset", "favourite", "favourites-add" })
+    for (const char *type : { "add-now", "add-last", "preset", "favourite", "favourites-add", "delete" })
         QVERIFY2(!m.changesFavourites(QLatin1String(type)), type);
 }
 

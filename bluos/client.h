@@ -64,6 +64,8 @@ class Client : public QObject
     // A queue remove or move is in flight or waiting; no move starts then.
     Q_PROPERTY(bool queueEditing READ queueEditing NOTIFY queueEditingChanged)
     Q_PROPERTY(BluOS::QueueModel *queue READ queue CONSTANT)
+    // The player's playlists by name, as /Playlists last gave them (spec 010).
+    Q_PROPERTY(QStringList playlistNames READ playlistNames NOTIFY playlistNamesChanged)
     Q_PROPERTY(GroupRole groupRole READ groupRole NOTIFY syncStatusChanged)
     Q_PROPERTY(QString groupName READ groupName NOTIFY syncStatusChanged)
     Q_PROPERTY(bool primaryReconnecting READ primaryReconnecting NOTIFY syncStatusChanged)
@@ -253,6 +255,7 @@ public:
     static bool isPermutation(const QList<PresetMove> &moves, const QList<int> &ids);
     QList<Input> inputs() const { return m_inputs; }
     QueueModel *queue() const { return m_queue; }
+    QStringList playlistNames() const { return m_playlistNames; }
 
     // The handlers of these reads run only while context exists, as with
     // QTimer::singleShot(msec, context, functor), and never before the call
@@ -344,6 +347,19 @@ public slots:
     // emits moveRefused(); a failed /Move is commandFailed.
     void moveQueueEntry(int from, int to, const QString &pid, const QString &identity);
     void clearQueue();
+    // Saves the queue as playlist name with /Save (API v1.7 section 5), the
+    // name sent as given, every reserved character percent-encoded. A
+    // playlist of that name is replaced (measured, spec 010). queueSaved(name)
+    // on <saved>; an <error>, an HTTP error or no answer is commandFailed
+    // (an empty name gives <error>No name</error>, measured; parseError
+    // reports it as "error", having no <message>).
+    // The save raises the queue id while /Status keeps its pid (#96): the
+    // new id is then adopted as after an own delete, so a remove or move
+    // after the save is checked against it. Not while a queue edit runs:
+    // nothing is sent, commandFailed.
+    void saveQueue(const QString &name);
+    // Reads /Playlists into playlistNames; a failed read empties it.
+    void refreshPlaylistNames();
     // Plays a playURL or autoplayURL from /Browse; the last tap wins.
     void playPath(const QString &playerPath);
     // Runs a context-menu actionURL (add, add all, favourite). Never merged
@@ -389,6 +405,9 @@ signals:
     // that anticipated it goes back.
     void moveFailed();
     void queueEditingChanged();
+    // saveQueue() saved the queue as name.
+    void queueSaved(const QString &name);
+    void playlistNamesChanged();
     // deletePreset() sent nothing: the presets changed (presetsChanged), or
     // the player is not online.
     void presetDeleteRefused(bool presetsChanged);
@@ -500,6 +519,7 @@ private:
     QString m_syncRequestedFor;
     QList<Preset> m_presets;
     QList<Input> m_inputs;
+    QStringList m_playlistNames;
     QString m_presetsPrid;
     bool m_presetsCurrent = false;
     bool m_presetMoving = false;

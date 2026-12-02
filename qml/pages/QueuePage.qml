@@ -261,6 +261,15 @@ Page {
             busy: page._queue !== null && page._queue.loading
 
             MenuItem {
+                text: qsTr("Save as playlist")
+                // Not while Clear's remorse runs: leaving the page would clear
+                // the queue at once (as PresetsPage keeps its delete remorse).
+                enabled: !page._reordering && !clearRemorse.active && page._player !== null
+                         && page._player.online && !page._player.queueEditing
+                         && !(page._remorse && page._remorse.pending)
+                onClicked: pageStack.push(Qt.resolvedUrl("SavePlaylistDialog.qml"), { player: page._player })
+            }
+            MenuItem {
                 text: qsTr("Reorder")
                 enabled: !page._reordering && page._canReorder
                 onClicked: page._reordering = true
