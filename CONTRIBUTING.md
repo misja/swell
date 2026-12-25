@@ -90,7 +90,9 @@ To install on a device registered in the SDK, copy the RPM with
 
 `AGENTS.md` has the instructions for coding assistants. In short:
 
-- Say in the pull request which parts were written with an AI assistant.
+- Swell is developed with AI assistants; the maintainer's pull requests do
+  not repeat that. In yours, say briefly what an assistant helped with and
+  how you checked the result.
 - Only report tests and checks that actually ran, with their results.
 - A review by an AI assistant is not a human review. The maintainer reviews
   every change before it is merged.

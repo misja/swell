@@ -1,4 +1,4 @@
-<!-- Contribution template 1.3.0, 2026-11-25. -->
+<!-- Contribution template 1.5.0, 2026-12-25. -->
 
 ## Change
 
@@ -10,6 +10,9 @@ issue and the design where there is one.
 Which checks ran, on which version and target? Include failures and gaps.
 What ran against the real device or service, and what only against a test
 double? Name behaviour a double invents ([measured behaviour](https://github.com/misja/sailfish-workspace/blob/main/docs/development/principles.md#measured-behaviour)).
+
+Does the change move a responsibility between library and app, or add an app
+choice to the library? Say which, and why ([library and app](https://github.com/misja/sailfish-workspace/blob/main/docs/development/principles.md#library-and-app)).
 Say which checks were automated, an assistant review or a human review. For crypto, isolation or release-critical changes, link the separate
 verification.
 
@@ -22,6 +25,5 @@ verification.
 - [ ] Workarounds and custom mechanisms used instead of platform or upstream
       facilities are named, with the reason.
 
-Note material AI assistance and how its output was checked. State any
-maintainer decision this revision needs. Merge acceptance does not authorize
+State any maintainer decision this revision needs. Merge acceptance does not authorize
 device or system changes, package publication or upstream submission.
