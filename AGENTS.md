@@ -1,6 +1,6 @@
 # Agent instructions — Sailfish workspace
 
-Baseline version: 2.0.0 (2026-11-30).
+Baseline version: 2.1.0 (2026-12-25).
 
 Instructions for coding assistants. Contributors start with CONTRIBUTING.md;
 the reasons behind these rules are in docs/development/principles.md, the
@@ -33,8 +33,9 @@ crypto do not apply to Swell.
   Record in the existing issue or handoff what already solves the problem and
   the gap that remains. A design that keeps needing guards and special cases
   needs a better model, not more guards.
-- A blocker gets one clarification round-trip, then goes to its decision
-  owner with options.
+- Make routine choices within the scope yourself. A blocker gets one clarification
+  round-trip, then goes to its decision owner with one recommendation, its
+  reason and the options it was weighed against.
 
 ## Design
 
@@ -53,6 +54,9 @@ crypto do not apply to Swell.
   service (dated, cited); unmeasured behaviour is marked invented and is an
   open risk. Specs list every end state of a stateful feature; results say
   what ran on the device and what on a double.
+- Support only the project's recorded target versions: add no version checks,
+  conditional code or skipped tests for older ones. Package version
+  requirements and upstream's own conditions stay.
 - Pin source, tool and template versions; cite dated evidence; separate
   facts, observations, assumptions and open questions. No silent upstream
   updates or automatic Chum webhooks.
@@ -68,12 +72,34 @@ crypto do not apply to Swell.
 - The builder does not review its own work; tests, changed role labels and
   merge approval do not replace the review. Resolve findings first; report a
   missing reviewer instead of proceeding.
-- Run checks appropriate to the change; record failures and limitations.
-  Never call unexecuted tests passed.
+- Run checks appropriate to the change, regression tests included; record
+  failures and limitations. Never call unexecuted tests passed. Know which
+  question a run answers and that it can answer it; stop when it is
+  answered, and repeat only for a stated reason.
+- A conclusion that rests on finding nothing needs proof that the check can
+  find a known case.
+- A reviewer's finding is a lead: verify it before acting on it or repeating
+  it. A test added for a fix is seen to fail without it; say so when a fix
+  has no test.
+- Before a pull request, changes to our C or C++ code get a test run with
+  sanitizers, every report attributed, and a code-quality review of the
+  whole diff by a separate agent; delegation is authorized. Scale both to
+  the change; say what could not run.
 - AI tools cannot approve their own work, waive acceptance criteria or
   authorize deployment or publication. Name automated checks, assistant
   review and human review as what they are; assistant review is not a human
   security audit or release approval.
+
+## Pull requests
+
+- The maintainer approves the diff and the text before a pull request is
+  opened; later changes to either are shown first too.
+- Open pull requests that do not build on each other merge cleanly in any
+  order, and each passes its tests alone. Resolve overlaps in the branches,
+  not at merge time.
+- Corrections to an open pull request go into that pull request.
+- No line in the pull request says it was made with AI; CONTRIBUTING
+  discloses that for our repositories.
 
 ## Permissions
 
@@ -101,11 +127,15 @@ crypto do not apply to Swell.
 - Write for the reader: say what is, briefly. Leave out what the reader
   already knows, intentions, praise and hand-maintained detail; keep our
   process out of user-facing text; no chat residue in commits, PRs or
-  handoffs.
+  handoffs. In pull requests, issues and comments, give a
+  measurement in one sentence; details go in the spec's evidence, raw logs
+  stay local.
 
 Child repositories carry this file themselves: a parent file outside their
-Git root is not assumed loaded. Copy changes with the baseline version and
-the reviewed diff.
+Git root is not assumed loaded. In a fork of an upstream project the rules
+apply too, but the file stays local and is never committed: exclude it
+through `git rev-parse --git-path info/exclude`, and copy it into each new
+worktree. Copy changes with the baseline version and the reviewed diff.
 
 ## Swell: platform mechanisms in code
 
