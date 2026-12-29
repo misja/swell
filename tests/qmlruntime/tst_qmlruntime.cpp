@@ -29,6 +29,7 @@ private slots:
 
     void presets();
     void inputs();
+    void shares();
     void queue();
     void groupValues();
     void shuffleAndRepeat();
@@ -223,6 +224,26 @@ void TstQmlRuntime::inputs()
     QCOMPARE(call("inputTile", 0), optical);
     QCOMPARE(call("inputImage", QStringLiteral("input1")),
              QStringLiteral("%1?followRedirects=1").arg(image(QStringLiteral("/images/o.png"))));
+}
+
+void TstQmlRuntime::shares()
+{
+    QCOMPARE(call("shares"), QStringLiteral(" 0 false false"));
+    m_player->serve(QStringLiteral("/cp/Shares"),
+                    "<shares count=\"2\"><share><sharename>\\\\computer\\music</sharename><username></username></share>"
+                    "<share><sharename>\\\\computer\\more</sharename><username>someone</username></share></shares>");
+    call("refreshShares");
+    QTRY_COMPARE(call("shares"), QStringLiteral("\\\\computer\\music| \\\\computer\\more|someone 2 true false"));
+
+    QByteArray message = "Share already mounted";
+    m_player->handlePost(QStringLiteral("/cp/AddShare"), [&message](const QUrlQuery &, const QByteArray &) {
+        return qMakePair(200, QByteArray("<error><message>" + message + "</message></error>"));
+    });
+    call("addShare", QStringLiteral("x"));
+    QTRY_COMPARE(call("lastShareError"), QStringLiteral("exists"));
+    message = "Addshare failed";
+    call("addShare", QStringLiteral("x"));
+    QTRY_COMPARE(call("lastShareError"), QStringLiteral("refused"));
 }
 
 void TstQmlRuntime::queue()

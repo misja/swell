@@ -66,6 +66,13 @@ class Client : public QObject
     Q_PROPERTY(BluOS::QueueModel *queue READ queue CONSTANT)
     // The player's playlists by name, as /Playlists last gave them (spec 010).
     Q_PROPERTY(QStringList playlistNames READ playlistNames NOTIFY playlistNamesChanged)
+    // Songs indexed so far while the player indexes its library, 0 when idle
+    // (spec 011).
+    Q_PROPERTY(int indexing READ indexing NOTIFY statusChanged)
+    // The list of shares was read at least once.
+    Q_PROPERTY(bool sharesRead READ sharesRead NOTIFY sharesChanged)
+    // An add, a remove or a reindex request is in flight; no other starts then.
+    Q_PROPERTY(bool sharesBusy READ sharesBusy NOTIFY sharesBusyChanged)
     Q_PROPERTY(GroupRole groupRole READ groupRole NOTIFY syncStatusChanged)
     Q_PROPERTY(QString groupName READ groupName NOTIFY syncStatusChanged)
     Q_PROPERTY(bool primaryReconnecting READ primaryReconnecting NOTIFY syncStatusChanged)
@@ -119,6 +126,14 @@ public:
         UpgradeUnfinished    // back on the same version after it showed itself
     };
     Q_ENUM(UpgradePhase)
+
+    // Why a share is not known to be added.
+    enum ShareError {
+        ShareRefused,    // the player gives no reason: computer, folder or account
+        ShareExists,
+        ShareNoAnswer    // or offline, then not sent; otherwise it may have been added
+    };
+    Q_ENUM(ShareError)
 
     struct Timing {
         int pollTimeoutSecs = 100;   // API 2.1: recommended 100 s, never below 10 s
@@ -256,6 +271,11 @@ public:
     QList<Input> inputs() const { return m_inputs; }
     QueueModel *queue() const { return m_queue; }
     QStringList playlistNames() const { return m_playlistNames; }
+    int indexing() const { return m_status.indexing; }
+    // The network shares as /cp/Shares last gave them.
+    QList<Share> shares() const { return m_shares; }
+    bool sharesRead() const { return m_sharesRead; }
+    bool sharesBusy() const { return m_sharesBusy; }
 
     // The handlers of these reads run only while context exists, as with
     // QTimer::singleShot(msec, context, functor), and never before the call
@@ -360,6 +380,27 @@ public slots:
     void saveQueue(const QString &name);
     // Reads /Playlists into playlistNames; a failed read empties it.
     void refreshPlaylistNames();
+    // Network shares and reindexing are not in the API; the requests are the
+    // ones the player's own settings describe, as measured (spec 011).
+    // Reads /cp/Shares into shares; a failed read keeps the last list. Sends
+    // nothing while offline, or during a change, which reads the list itself.
+    void refreshShares();
+    // Adds the share name (\\computer\share) with POST /cp/AddShare. The
+    // player then indexes its library by itself. shareAdded(name) on
+    // <addshare>, shareAddFailed on <error> or no answer, commandFailed on
+    // anything else; without the player's own text, which could repeat the
+    // password. The password is only in the
+    // request, which follows no redirect; it is not encrypted.
+    // addShare, removeShare and reindex run one at a time and only while
+    // online; otherwise nothing is sent and commandFailed follows, for an add
+    // while offline shareAddFailed.
+    void addShare(const QString &name, const QString &userName, const QString &password);
+    // Removes the share name, as shares gives it, with POST /cp/RemoveShare;
+    // the player then indexes too. shareRemoved(name) on <removeshare>.
+    void removeShare(const QString &name);
+    // Asks the player to index its library again (/Reindex). While it
+    // already indexes, another full round follows (measured).
+    void reindex();
     // Plays a playURL or autoplayURL from /Browse; the last tap wins.
     void playPath(const QString &playerPath);
     // Runs a context-menu actionURL (add, add all, favourite). Never merged
@@ -408,6 +449,11 @@ signals:
     // saveQueue() saved the queue as name.
     void queueSaved(const QString &name);
     void playlistNamesChanged();
+    void sharesChanged();
+    void sharesBusyChanged();
+    void shareAdded(const QString &name);
+    void shareAddFailed(BluOS::Client::ShareError error);
+    void shareRemoved(const QString &name);
     // deletePreset() sent nothing: the presets changed (presetsChanged), or
     // the player is not online.
     void presetDeleteRefused(bool presetsChanged);
@@ -445,6 +491,16 @@ private:
     // A GET, or a POST of jsonBody when it is not null.
     QNetworkReply *request(const QString &path, const QString &encodedQuery, int deadlineMs,
                            const QByteArray &jsonBody);
+    // Common to every request: owned by this client, aborted at the deadline.
+    void own(QNetworkReply *reply, int deadlineMs);
+    // One POST of a urlencoded form that does not follow redirects; the
+    // handler gets the HTTP status (0 without an answer) and the body. Not
+    // paced by the one-second rule, which the API sets for status polling.
+    void postForm(const QString &path, const QByteArray &form,
+                  const std::function<void(int, const QByteArray &)> &handler);
+    // Whether a share change may be sent; commandFailed when not.
+    bool canChangeShares(const QString &path);
+    void setSharesBusy(bool busy);
     // Sends a player-given action URL ("/Action?service=…&skip=…") as given.
     void sendAction(const QString &actionUrl);
     // One GET under the per-path interval; the handler gets the body on success.
@@ -520,6 +576,10 @@ private:
     QList<Preset> m_presets;
     QList<Input> m_inputs;
     QStringList m_playlistNames;
+    QList<Share> m_shares;
+    bool m_sharesRead = false;
+    bool m_sharesBusy = false;
+    int m_sharesGeneration = 0;   // of the last read or change; older answers are dropped
     QString m_presetsPrid;
     bool m_presetsCurrent = false;
     bool m_presetMoving = false;
