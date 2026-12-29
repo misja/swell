@@ -51,8 +51,9 @@ SailfishOS-5.2.0.23 target, aarch64 under qemu, against test doubles:
 
 - All 13 suites pass, none skipped. `tests/shares` (24) is new; `tests/xml` and
   `tests/qmlruntime` are extended.
-- Seen to fail without the code they cover: a list read from before a change,
-  a stopped client, and the HTTP status of an add.
+- Seen to fail without the code they cover, on the final code: a list read
+  from before a change, a stopped client, the HTTP status of an add, "already
+  in the list", and the player's text kept out of a failed add.
 - `theFormIsNotSentOnAfterARedirect` shows that a redirect is a failure and
   that nothing reaches the other address. It also passes with redirect
   following switched on, so it does not guard that setting.
@@ -84,7 +85,10 @@ follows the measurements (an indexing round of 20 s is invented):
   own notice; a Silica notice holds one line, so the texts are short.
 - Found and fixed: a binding loop on `canAccept` in the refilled dialog, and a
   missing import that kept the notices of a failed add from showing.
-- Not checked: landscape, German, a secondary's page.
+- Neither fix has an automated test.
+- The checks above ran on builds of the same day; on the final build the
+  dialog, a refused add and a player that is gone were repeated, in German.
+- Not checked: landscape, a secondary's page.
 
 ## Device, 2026-12-29
 
@@ -93,3 +97,14 @@ password is refused with a notice; a share is added with a password that holds
 `&`, `+` and `%`; it is removed again. Not reported on the device: reindex, a
 cancelled remorse. The notices of a failed add were refined after this round
 and checked in the emulator only.
+
+## Reviews, 2026-12-29
+
+By a separate assistant, not a human review.
+
+- Scope and design: request changes; applied, the revised text was not
+  reviewed again.
+- Result and code quality: approve with changes; applied.
+- Second result review, of the notices of a failed add and the whole diff:
+  approve with changes; applied. The changes it led to were tested, not
+  reviewed again.

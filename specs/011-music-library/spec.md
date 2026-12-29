@@ -1,8 +1,8 @@
 # Feature specification — 011 music library: network shares and reindexing
 
-Status: 2026-12-29, scope agreed; built. A scope review and a result review by
-a separate agent applied. Checked on the device, with what AC 7 leaves open in
-evidence.md.
+Status: 2026-12-29, scope agreed; built. A scope review and two result
+reviews by a separate agent applied (evidence.md, Reviews). Checked on the
+device; evidence.md says what AC 7 leaves open.
 
 ## Owner and linked issue
 
