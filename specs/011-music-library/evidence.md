@@ -93,6 +93,9 @@ follows the measurements (an indexing round of 20 s is invented):
   `acceptableInput`: a refused add, the refilled dialog without a binding loop,
   and an empty Computer or one with a slash, which marks the field and disables
   Add.
+- On the final build, in Dutch: a remove cancelled by a tap sends nothing and
+  keeps the share; Reindex sends one `/Reindex`, "Indexing" takes the button's
+  place and goes when the round ends.
 - Dialog and notices also seen in German.
 - Not checked: landscape, a secondary's page.
 

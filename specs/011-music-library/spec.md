@@ -1,8 +1,8 @@
 # Feature specification — 011 music library: network shares and reindexing
 
-Status: 2026-12-29, scope agreed; built. A scope review and two result
+Status: 2026-12-29, scope agreed; built. The scope and result
 reviews by a separate agent applied (evidence.md, Reviews). Checked on the
-device; evidence.md says what AC 7 leaves open.
+device and in the emulator (AC 7).
 
 ## Owner and linked issue
 
@@ -239,4 +239,5 @@ Library pages that are open are not read again when indexing ends.
    anything else marked invented, including an error that repeats the
    password; a redirect is a failure; one request at a time; no retry by
    Swell; the end states; translations de, nl, en.
-7. On the device: add, a wrong password, remove, cancel, reindex.
+7. On the device: add, a wrong password, remove. In the emulator: cancel a
+   remove, reindex (the maintainer, 2026-12-29).
