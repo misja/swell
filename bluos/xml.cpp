@@ -96,6 +96,7 @@ Status parseStatus(const QByteArray &xml)
         else if (n == QLatin1String("volume")) s.volume = toInt(reader.readElementText(), -1);
         else if (n == QLatin1String("mute")) s.mute = toBool(reader.readElementText());
         else if (n == QLatin1String("shuffle")) s.shuffle = toBool(reader.readElementText());
+        else if (n == QLatin1String("indexing")) s.indexing = toInt(reader.readElementText(), 0);
         else if (n == QLatin1String("repeat")) {
             const int repeat = toInt(reader.readElementText(), 2);
             s.repeat = repeat >= 0 && repeat <= 2 ? repeat : 2;
@@ -430,6 +431,39 @@ Playlists parsePlaylists(const QByteArray &xml)
     }
     p.ok = finish(reader, &p.error);
     return p;
+}
+
+Shares parseShares(const QByteArray &xml)
+{
+    Shares s;
+    QXmlStreamReader reader(xml);
+    if (!enterRoot(reader, "shares", &s.error))
+        return s;
+    while (reader.readNextStartElement()) {
+        if (reader.name() != QLatin1String("share")) {
+            reader.skipCurrentElement();
+            continue;
+        }
+        Share share;
+        while (reader.readNextStartElement()) {
+            if (reader.name() == QLatin1String("sharename"))
+                share.name = reader.readElementText();
+            else if (reader.name() == QLatin1String("username"))
+                share.userName = reader.readElementText();
+            else
+                reader.skipCurrentElement();
+        }
+        s.items.append(share);
+    }
+    s.ok = finish(reader, &s.error);
+    return s;
+}
+
+bool hasRoot(const QByteArray &xml, const char *name)
+{
+    QString error;
+    QXmlStreamReader reader(xml);
+    return enterRoot(reader, name, &error) && finish(reader, &error);
 }
 
 UpgradeCheck parseUpgradeCheck(const QByteArray &xml)

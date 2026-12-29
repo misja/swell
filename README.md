@@ -11,6 +11,7 @@ A Sailfish OS controller for BluOS players.
 - View the play queue, reorder it, remove tracks and save it as a playlist
 - Browse your music: library, playlists, radio and streaming services, and
   search
+- Add and remove the network shares of the music library, and reindex it
 - Group players, with group volume and each player's own volume
 - Control playback from the cover and the lock screen
 - Update a player's firmware

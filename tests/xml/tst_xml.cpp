@@ -51,7 +51,55 @@ private slots:
     void captureInputsMalformed();
     void saved();
     void playlists();
+    void indexing();
+    void shares();
+    void sharesMalformed();
+    void rootElement();
 };
+
+void TstXml::indexing()
+{
+    QCOMPARE(parseStatus("<status etag=\"a\"><indexing>4500</indexing></status>").indexing, 4500);
+    QCOMPARE(parseStatus("<status etag=\"a\"><indexing>0</indexing></status>").indexing, 0);
+    QCOMPARE(parseStatus("<status etag=\"a\"></status>").indexing, 0);
+}
+
+void TstXml::shares()
+{
+    // The reply's form as measured (spec 011); the names are invented.
+    const Shares s = parseShares("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
+                                 "<shares count=\"2\">\n<share>\n"
+                                 "<sharename>\\\\computer\\Rock &amp; Pop</sharename>\n"
+                                 "<username></username>\n</share>\n"
+                                 "<share>\n<sharename>\\\\computer\\more</sharename>\n"
+                                 "<username>someone</username>\n"
+                                 "</share>\n\n</shares>");
+    QVERIFY(s.ok);
+    QCOMPARE(s.items.size(), 2);
+    QCOMPARE(s.items.at(0).name, QStringLiteral("\\\\computer\\Rock & Pop"));
+    QVERIFY(s.items.at(0).userName.isEmpty());
+    QCOMPARE(s.items.at(1).name, QStringLiteral("\\\\computer\\more"));
+    QCOMPARE(s.items.at(1).userName, QStringLiteral("someone"));
+
+    const Shares none = parseShares("<shares count=\"0\"></shares>");
+    QVERIFY(none.ok);
+    QVERIFY(none.items.isEmpty());
+}
+
+void TstXml::sharesMalformed()
+{
+    QVERIFY(!parseShares("").ok);
+    QVERIFY(!parseShares("<html></html>").ok);
+    QVERIFY(!parseShares("<shares><share><sharename>x</sharename>").ok);
+}
+
+void TstXml::rootElement()
+{
+    QVERIFY(hasRoot("<addshare><message>Share added</message></addshare>", "addshare"));
+    QVERIFY(!hasRoot("<error><message>Addshare failed</message></error>", "addshare"));
+    QVERIFY(!hasRoot("<addshare><message>", "addshare"));
+    QVERIFY(!hasRoot("", "addshare"));
+}
 
 void TstXml::status()
 {

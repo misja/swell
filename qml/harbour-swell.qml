@@ -2,6 +2,7 @@
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import Nemo.Configuration 1.0
+import Swell 1.0
 import "pages"
 
 ApplicationWindow {
@@ -25,6 +26,16 @@ ApplicationWindow {
         onCommandFailed: {
             console.warn("Command", path, "failed:", error)
             Notices.show(qsTr("The player did not accept that."), Notice.Short)
+        }
+        onShareAddFailed: {
+            console.warn("Share not added, reason", error)
+            if (error === Player.ShareExists) {
+                Notices.show(qsTr("The share is already in the list."), Notice.Short)
+            } else if (error === Player.ShareNoAnswer) {
+                Notices.show(qsTr("The player is not responding."), Notice.Short)
+            } else {
+                Notices.show(qsTr("Check the share and password."), Notice.Long)
+            }
         }
         onQueueSaved: Notices.show(qsTr("Saved as %1").arg(name), Notice.Short)
     }

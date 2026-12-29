@@ -10,6 +10,7 @@ QmlPlayer::QmlPlayer(QNetworkAccessManager *nam, const QString &host, int port, 
 {
     connect(this, &BluOS::Client::presetsChanged, this, &QmlPlayer::updatePresets);
     connect(this, &BluOS::Client::inputsChanged, this, &QmlPlayer::updateInputs);
+    connect(this, &BluOS::Client::sharesChanged, this, &QmlPlayer::updateShares);
 }
 
 void QmlPlayer::updatePresets()
@@ -42,6 +43,19 @@ void QmlPlayer::updateInputs()
     }
     m_qmlInputs = list;
     emit qmlInputsChanged();
+}
+
+void QmlPlayer::updateShares()
+{
+    QVariantList list;
+    for (const BluOS::Share &s : shares()) {
+        QVariantMap item;
+        item.insert(QStringLiteral("name"), s.name);
+        item.insert(QStringLiteral("userName"), s.userName);
+        list.append(item);
+    }
+    m_qmlShares = list;
+    emit qmlSharesChanged();
 }
 
 BluOS::Client *QmlPlayerModel::newClient(QNetworkAccessManager *nam, const QString &host, int port,

@@ -68,6 +68,39 @@
     </message>
 </context>
 <context>
+    <name>AddShareDialog</name>
+    <message>
+        <location filename="../qml/pages/AddShareDialog.qml" line="35"/>
+        <source>Add</source>
+        <translation>Hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AddShareDialog.qml" line="36"/>
+        <source>Add network share</source>
+        <translation>Netzwerkfreigabe hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AddShareDialog.qml" line="46"/>
+        <source>Computer (name or address)</source>
+        <translation>Computer (Name oder Adresse)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AddShareDialog.qml" line="60"/>
+        <source>Shared folder</source>
+        <translation>Freigegebener Ordner</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AddShareDialog.qml" line="73"/>
+        <source>User name (optional)</source>
+        <translation>Benutzername (optional)</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AddShareDialog.qml" line="83"/>
+        <source>Password (optional)</source>
+        <translation>Kennwort (optional)</translation>
+    </message>
+</context>
+<context>
     <name>BrowsePage</name>
     <message>
         <location filename="../qml/pages/BrowsePage.qml" line="43"/>
@@ -341,17 +374,17 @@
         <translation>In der Gruppe eines anderen Players</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NowPlayingPage.qml" line="332"/>
+        <location filename="../qml/pages/NowPlayingPage.qml" line="283"/>
         <source>Group volume</source>
         <translation>Gruppenlautstärke</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NowPlayingPage.qml" line="370"/>
+        <location filename="../qml/pages/NowPlayingPage.qml" line="321"/>
         <source>Per player</source>
         <translation>Pro Player</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NowPlayingPage.qml" line="399"/>
+        <location filename="../qml/pages/NowPlayingPage.qml" line="350"/>
         <source>%1: fixed volume</source>
         <translation>%1: feste Lautstärke</translation>
     </message>
@@ -367,7 +400,7 @@
         <translation>Nicht erreichbar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NowPlayingPage.qml" line="332"/>
+        <location filename="../qml/pages/NowPlayingPage.qml" line="283"/>
         <source>Volume</source>
         <translation>Lautstärke</translation>
     </message>
@@ -375,83 +408,133 @@
 <context>
     <name>PlayerSettingsPage</name>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="43"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="38"/>
+        <source>Nothing was added.</source>
+        <translation>Es wurde nichts hinzugefügt.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="54"/>
+        <source>Removing %1</source>
+        <translation>%1 wird entfernt</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="56"/>
+        <source>Nothing was removed.</source>
+        <translation>Es wurde nichts entfernt.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="69"/>
+        <source>Share added</source>
+        <translation>Netzwerkfreigabe hinzugefügt</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="99"/>
         <source>Settings</source>
         <translation>Einstellungen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="46"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="102"/>
         <source>Player</source>
         <translation>Player</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="49"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="105"/>
         <source>Model</source>
         <translation>Modell</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="54"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="110"/>
         <source>Firmware version</source>
         <translation>Firmware-Version</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="59"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="116"/>
+        <source>Music library</source>
+        <translation>Musikbibliothek</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="130"/>
+        <source>Remove</source>
+        <translation>Entfernen</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="153"/>
+        <source>No network shares</source>
+        <translation>Keine Netzwerkfreigaben</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="163"/>
+        <source>Indexing</source>
+        <translation>Wird indiziert</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="177"/>
+        <source>Add network share</source>
+        <translation>Netzwerkfreigabe hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="184"/>
+        <source>Reindex</source>
+        <translation>Neu indizieren</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="191"/>
         <source>Firmware</source>
         <translation>Firmware</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="73"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="205"/>
         <source>Starting update</source>
         <translation>Update wird gestartet</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="75"/>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="86"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="207"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="218"/>
         <source>The player is updating. This takes a few minutes.</source>
         <translation>Der Player wird aktualisiert. Das dauert einige Minuten.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="77"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="209"/>
         <source>Restarting</source>
         <translation>Player startet neu</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="79"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="211"/>
         <source>Updated to %1</source>
         <translation>Aktualisiert auf %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="81"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="213"/>
         <source>The update did not start. Restart Swell to try again.</source>
         <translation>Das Update wurde nicht gestartet. Starte Swell neu, um es erneut zu versuchen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="83"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="215"/>
         <source>The update did not finish. Restart Swell to try again.</source>
         <translation>Das Update wurde nicht abgeschlossen. Starte Swell neu, um es erneut zu versuchen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="89"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="221"/>
         <source>The update was not started.</source>
         <translation>Das Update wurde nicht gestartet.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="93"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="225"/>
         <source>Firmware %1 is available.</source>
         <translation>Firmware %1 ist verfügbar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="94"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="226"/>
         <source>A firmware update is available.</source>
         <translation>Ein Firmware-Update ist verfügbar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="97"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="229"/>
         <source>No update found.</source>
         <translation>Kein Update gefunden.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="111"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="243"/>
         <source>Start update</source>
         <translation>Update starten</translation>
     </message>
@@ -746,12 +829,27 @@
 <context>
     <name>harbour-swell</name>
     <message>
-        <location filename="../qml/harbour-swell.qml" line="27"/>
+        <location filename="../qml/harbour-swell.qml" line="28"/>
         <source>The player did not accept that.</source>
         <translation>Der Player hat das abgelehnt.</translation>
     </message>
     <message>
-        <location filename="../qml/harbour-swell.qml" line="29"/>
+        <location filename="../qml/harbour-swell.qml" line="33"/>
+        <source>The share is already in the list.</source>
+        <translation>Die Freigabe ist bereits in der Liste.</translation>
+    </message>
+    <message>
+        <location filename="../qml/harbour-swell.qml" line="35"/>
+        <source>The player is not responding.</source>
+        <translation>Der Player reagiert nicht.</translation>
+    </message>
+    <message>
+        <location filename="../qml/harbour-swell.qml" line="37"/>
+        <source>Check the share and password.</source>
+        <translation>Freigabe und Kennwort überprüfen.</translation>
+    </message>
+    <message>
+        <location filename="../qml/harbour-swell.qml" line="40"/>
         <source>Saved as %1</source>
         <translation>Gespeichert als %1</translation>
     </message>

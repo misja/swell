@@ -58,6 +58,31 @@ Item {
         }
     }
 
+    // PlayerSettingsPage: the shares (spec 011).
+    function shares() {
+        return _player.shares.map(function(s) { return s.name + "|" + s.userName }).join(" ")
+                + " " + _player.shares.length + " " + _player.sharesRead
+                + " " + (_player.indexing > 0)
+    }
+    // harbour-swell.qml: why an add failed.
+    property string shareError
+    function addShare(name) {
+        shareError = ""
+        _player.addShare(name, "", "")
+        return ""
+    }
+    function lastShareError() { return shareError }
+    Connections {
+        target: _player
+        onShareAddFailed: shareError = error === Player.ShareExists ? "exists"
+                                       : error === Player.ShareNoAnswer ? "no answer"
+                                       : error === Player.ShareRefused ? "refused" : "?"
+    }
+    function refreshShares() {
+        _player.refreshShares()
+        return ""
+    }
+
     // HomePage and PlayerSettingsPage: firmware (spec 006).
     function firmware() {
         return [_player.upgradeAvailable, _player.upgradeVersion, _player.upgradeChecked,

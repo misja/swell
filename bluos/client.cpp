@@ -30,6 +30,15 @@ QString describe(QNetworkReply *reply)
     return reply->errorString();
 }
 
+// Why a request with this HTTP status (0 without an answer) failed when the
+// player gave no error text; notDone when the answer was another one.
+QString failure(int http, const QString &notDone)
+{
+    if (http == 0)
+        return QStringLiteral("no answer");
+    return http == 200 ? notDone : QStringLiteral("HTTP %1").arg(http);
+}
+
 } // namespace
 
 Client::Client(QNetworkAccessManager *nam, const QString &host, int port, QObject *parent)
@@ -44,6 +53,9 @@ Client::Client(QNetworkAccessManager *nam, const QString &host, int port, QObjec
     m_pollTimer.setSingleShot(true);
     m_pollTimer.setTimerType(Qt::PreciseTimer);
     connect(&m_pollTimer, &QTimer::timeout, this, &Client::pollStatus);
+    m_sharesTimer.setSingleShot(true);
+    m_sharesTimer.setTimerType(Qt::PreciseTimer);
+    connect(&m_sharesTimer, &QTimer::timeout, this, &Client::refreshShares);
     m_positionTimer.setInterval(1000);
     connect(&m_positionTimer, &QTimer::timeout, this, &Client::positionChanged);
     connect(&m_upgradeTimer, &QTimer::timeout, this, &Client::checkUpgrade);
@@ -151,6 +163,9 @@ void Client::stop()
         m_syncReply->abort();
     if (m_syncWatchReply)
         m_syncWatchReply->abort();
+    m_sharesTimer.stop();
+    if (m_sharesReply)
+        m_sharesReply->abort();
     m_pendingAdds.clear();
     for (Gate &gate : m_gates) {
         if (gate.timer)
@@ -559,6 +574,134 @@ void Client::refreshInputs()
     });
 }
 
+void Client::refreshShares()
+{
+    if (!m_running || !online() || m_sharesBusy)
+        return;
+    const QString path = QStringLiteral("/cp/Shares");
+    const int wait = msUntilAllowed(path);
+    if (wait > 0) {
+        m_sharesTimer.start(wait);
+        return;
+    }
+    // The latest read counts; an older one may hang on a lost connection.
+    if (m_sharesReply)
+        m_sharesReply->abort();
+    QNetworkReply *reply = get(path, QString(), m_timing.commandTimeoutMs);
+    m_sharesReply = reply;
+    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+        reply->deleteLater();
+        m_sharesReply = nullptr;
+        if (reply->error() != QNetworkReply::NoError)
+            return;
+        const Shares shares = parseShares(reply->readAll());
+        if (!shares.ok)
+            return;
+        if (m_sharesRead && shares.items == m_shares)
+            return;
+        m_sharesRead = true;
+        m_shares = shares.items;
+        emit sharesChanged();
+    });
+}
+
+void Client::addShare(const QString &name, const QString &userName, const QString &password)
+{
+    const QString path = QStringLiteral("/cp/AddShare");
+    if (!m_running || !online()) {
+        emit shareAddFailed(ShareNoAnswer);
+        return;
+    }
+    if (!canChangeShares(path))
+        return;
+    setSharesBusy(true);
+    const QByteArray form = "sharename=" + QUrl::toPercentEncoding(name)
+            + "&username=" + QUrl::toPercentEncoding(userName)
+            + "&password=" + QUrl::toPercentEncoding(password);
+    postForm(path, form, [this, path, name](int http, const QByteArray &body) {
+        setSharesBusy(false);
+        const QString error = http == 200 ? parseError(body) : QString();
+        if (http == 200 && hasRoot(body, "addshare"))
+            emit shareAdded(name);
+        else if (http == 0)
+            emit shareAddFailed(ShareNoAnswer);
+        // Only the text tells it from a refusal (measured, spec 011).
+        else if (error == QLatin1String("Share already mounted"))
+            emit shareAddFailed(ShareExists);
+        else if (!error.isEmpty())
+            emit shareAddFailed(ShareRefused);
+        else
+            emit commandFailed(path, failure(http, QStringLiteral("not added")));
+        // Also after a failure: one without an answer may have been carried out.
+        refreshShares();
+    });
+}
+
+void Client::removeShare(const QString &name)
+{
+    const QString path = QStringLiteral("/cp/RemoveShare");
+    if (name.isEmpty()) {
+        emit commandFailed(path, QStringLiteral("no name"));
+        return;
+    }
+    if (!canChangeShares(path))
+        return;
+    setSharesBusy(true);
+    postForm(path, "sharename=" + QUrl::toPercentEncoding(name),
+             [this, path, name](int http, const QByteArray &body) {
+        setSharesBusy(false);
+        if (http == 200 && hasRoot(body, "removeshare")) {
+            emit shareRemoved(name);
+        } else {
+            QString error = parseError(body);
+            if (error.isEmpty())
+                error = failure(http, QStringLiteral("not removed"));
+            emit commandFailed(path, error);
+        }
+        refreshShares();
+    });
+}
+
+void Client::reindex()
+{
+    const QString path = QStringLiteral("/Reindex");
+    if (!canChangeShares(path))
+        return;
+    setSharesBusy(true);
+    fetch(path, QString(), [this, path](const QByteArray &body) {
+        setSharesBusy(false);
+        if (!hasRoot(body, "indexing")) {
+            QString error = parseError(body);
+            if (error.isEmpty())
+                error = body.isEmpty() ? QStringLiteral("no answer")
+                                       : QStringLiteral("not started");
+            emit commandFailed(path, error);
+        }
+        refreshShares();   // a read asked for meanwhile was not sent
+    });
+}
+
+bool Client::canChangeShares(const QString &path)
+{
+    // A stopped client keeps its last availability.
+    if (m_running && online() && !m_sharesBusy)
+        return true;
+    emit commandFailed(path, m_sharesBusy ? QStringLiteral("another request runs")
+                                          : QStringLiteral("offline"));
+    return false;
+}
+
+void Client::setSharesBusy(bool busy)
+{
+    if (m_sharesBusy == busy)
+        return;
+    m_sharesBusy = busy;
+    // A list read before the change no longer counts.
+    if (m_sharesReply)
+        m_sharesReply->abort();
+    emit sharesBusyChanged();
+}
+
 void Client::fetchPresets()
 {
     if (!m_running || m_presetsLoading)
@@ -736,8 +879,7 @@ void Client::movePreset(int fromId, int toId, const QString &prid)
         }
         QString error = parseError(reply);
         if (error.isEmpty())
-            error = http ? (http == 200 ? QStringLiteral("not moved") : QStringLiteral("HTTP %1").arg(http))
-                         : QStringLiteral("no answer");
+            error = failure(http, QStringLiteral("not moved"));
         emit commandFailed(path, error);
         emit presetMoveFailed();
     });
@@ -1113,6 +1255,12 @@ QNetworkReply *Client::request(const QString &path, const QString &encodedQuery,
         request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
         reply = m_nam->post(request, jsonBody);
     }
+    own(reply, deadlineMs);
+    return reply;
+}
+
+void Client::own(QNetworkReply *reply, int deadlineMs)
+{
     // Owned by this client, so replacing or deleting it aborts what is in flight.
     reply->setParent(this);
     // Qt 5.6 has no transfer timeout; abort() at the deadline instead.
@@ -1120,7 +1268,27 @@ QNetworkReply *Client::request(const QString &path, const QString &encodedQuery,
     deadline->setSingleShot(true);
     connect(deadline, &QTimer::timeout, reply, &QNetworkReply::abort);
     deadline->start(deadlineMs);
-    return reply;
+}
+
+void Client::postForm(const QString &path, const QByteArray &form,
+                      const std::function<void(int, const QByteArray &)> &handler)
+{
+    // Without FollowRedirectsAttribute: a form, which can hold a password, is
+    // for this player only. Qt reports a redirect as a finished reply without
+    // an error, so the status is passed on.
+    QNetworkRequest request(url(path));
+    request.setHeader(QNetworkRequest::ContentTypeHeader,
+                      QStringLiteral("application/x-www-form-urlencoded"));
+    QNetworkReply *reply = m_nam->post(request, form);
+    own(reply, m_timing.commandTimeoutMs);
+    connect(reply, &QNetworkReply::finished, this, [reply, handler]() {
+        reply->deleteLater();
+        // A reply cut off after its status line is no answer either.
+        const int http = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        const bool cut = reply->error() != QNetworkReply::NoError && http == 200;
+        const bool answered = http && !cut;
+        handler(answered ? http : 0, answered ? reply->readAll() : QByteArray());
+    });
 }
 
 void Client::schedulePoll(int delayMs)
