@@ -230,13 +230,16 @@ void TstQmlRuntime::shares()
 {
     QCOMPARE(call("shares"), QStringLiteral(" 0 false false"));
     m_player->serve(QStringLiteral("/cp/Shares"),
-                    "<shares count=\"2\"><share><sharename>\\\\computer\\music</sharename><username></username></share>"
-                    "<share><sharename>\\\\computer\\more</sharename><username>someone</username></share></shares>");
+                    "<shares count=\"2\"><share><sharename>\\\\computer\\music</sharename>"
+                    "<username></username></share><share><sharename>\\\\computer\\more</sharename>"
+                    "<username>someone</username></share></shares>");
     call("refreshShares");
-    QTRY_COMPARE(call("shares"), QStringLiteral("\\\\computer\\music| \\\\computer\\more|someone 2 true false"));
+    QTRY_COMPARE(call("shares"),
+                 QStringLiteral("\\\\computer\\music| \\\\computer\\more|someone 2 true false"));
 
     QByteArray message = "Share already mounted";
-    m_player->handlePost(QStringLiteral("/cp/AddShare"), [&message](const QUrlQuery &, const QByteArray &) {
+    m_player->handlePost(QStringLiteral("/cp/AddShare"),
+                         [&message](const QUrlQuery &, const QByteArray &) {
         return qMakePair(200, QByteArray("<error><message>" + message + "</message></error>"));
     });
     call("addShare", QStringLiteral("x"));

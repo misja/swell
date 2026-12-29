@@ -68,9 +68,11 @@ void TstXml::shares()
 {
     // The reply's form as measured (spec 011); the names are invented.
     const Shares s = parseShares("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
-                                 "<shares count=\"2\">\n<share>\n<sharename>\\\\computer\\Rock &amp; Pop</sharename>\n"
+                                 "<shares count=\"2\">\n<share>\n"
+                                 "<sharename>\\\\computer\\Rock &amp; Pop</sharename>\n"
                                  "<username></username>\n</share>\n"
-                                 "<share>\n<sharename>\\\\computer\\more</sharename>\n<username>someone</username>\n"
+                                 "<share>\n<sharename>\\\\computer\\more</sharename>\n"
+                                 "<username>someone</username>\n"
                                  "</share>\n\n</shares>");
     QVERIFY(s.ok);
     QCOMPARE(s.items.size(), 2);

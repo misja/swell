@@ -70,32 +70,32 @@
 <context>
     <name>AddShareDialog</name>
     <message>
-        <location filename="../qml/pages/AddShareDialog.qml" line="38"/>
+        <location filename="../qml/pages/AddShareDialog.qml" line="35"/>
         <source>Add</source>
         <translation>Toevoegen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddShareDialog.qml" line="39"/>
+        <location filename="../qml/pages/AddShareDialog.qml" line="36"/>
         <source>Add network share</source>
         <translation>Netwerkshare toevoegen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddShareDialog.qml" line="48"/>
+        <location filename="../qml/pages/AddShareDialog.qml" line="46"/>
         <source>Computer (name or address)</source>
         <translation>Computer (naam of adres)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddShareDialog.qml" line="61"/>
+        <location filename="../qml/pages/AddShareDialog.qml" line="60"/>
         <source>Shared folder</source>
         <translation>Gedeelde map</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddShareDialog.qml" line="74"/>
+        <location filename="../qml/pages/AddShareDialog.qml" line="73"/>
         <source>User name (optional)</source>
         <translation>Gebruikersnaam (optioneel)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddShareDialog.qml" line="84"/>
+        <location filename="../qml/pages/AddShareDialog.qml" line="83"/>
         <source>Password (optional)</source>
         <translation>Wachtwoord (optioneel)</translation>
     </message>
@@ -463,78 +463,78 @@
         <translation>Geen netwerkshares</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="162"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="163"/>
         <source>Indexing</source>
         <translation>Bezig met indexeren</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="176"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="177"/>
         <source>Add network share</source>
         <translation>Netwerkshare toevoegen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="183"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="184"/>
         <source>Reindex</source>
         <translation>Opnieuw indexeren</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="190"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="191"/>
         <source>Firmware</source>
         <translation>Firmware</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="204"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="205"/>
         <source>Starting update</source>
         <translation>Update wordt gestart</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="206"/>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="217"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="207"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="218"/>
         <source>The player is updating. This takes a few minutes.</source>
         <translation>De speler wordt bijgewerkt. Dat duurt een paar minuten.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="208"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="209"/>
         <source>Restarting</source>
         <translation>Speler herstart</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="210"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="211"/>
         <source>Updated to %1</source>
         <translation>Bijgewerkt naar %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="212"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="213"/>
         <source>The update did not start. Restart Swell to try again.</source>
         <translation>De update is niet gestart. Herstart Swell om het opnieuw te proberen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="214"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="215"/>
         <source>The update did not finish. Restart Swell to try again.</source>
         <translation>De update is niet afgerond. Herstart Swell om het opnieuw te proberen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="220"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="221"/>
         <source>The update was not started.</source>
         <translation>De update is niet gestart.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="224"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="225"/>
         <source>Firmware %1 is available.</source>
         <translation>Firmware %1 is beschikbaar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="225"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="226"/>
         <source>A firmware update is available.</source>
         <translation>Er is een firmware-update beschikbaar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="228"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="229"/>
         <source>No update found.</source>
         <translation>Geen update gevonden.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="242"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="243"/>
         <source>Start update</source>
         <translation>Update starten</translation>
     </message>

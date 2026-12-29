@@ -49,11 +49,14 @@ models or firmware. `&`, `+` and `%` in a password: see Device.
 
 SailfishOS-5.2.0.23 target, aarch64 under qemu, against test doubles:
 
-- All 13 suites pass, none skipped. `tests/shares` (24) is new; `tests/xml` and
+- All 13 suites pass, none skipped. `tests/shares` (27) is new; `tests/xml` and
   `tests/qmlruntime` are extended.
 - Seen to fail without the code they cover, on the final code: a list read
-  from before a change, a stopped client, the HTTP status of an add, "already
-  in the list", and the player's text kept out of a failed add.
+  from before a change, a read replaced by a newer one, a read ended by a stop, a stopped client, the HTTP
+  status of an add, "already in the list", the player's text kept out of a
+  failed add, and its text for a failed reindex.
+- `aStopEndsAReadThatWaits` was not seen to fail: the check for a stopped
+  client in `refreshShares` covers it too.
 - `theFormIsNotSentOnAfterARedirect` shows that a redirect is a failure and
   that nothing reaches the other address. It also passes with redirect
   following switched on, so it does not guard that setting.
@@ -86,8 +89,11 @@ follows the measurements (an indexing round of 20 s is invented):
 - Found and fixed: a binding loop on `canAccept` in the refilled dialog, and a
   missing import that kept the notices of a failed add from showing.
 - Neither fix has an automated test.
-- The checks above ran on builds of the same day; on the final build the
-  dialog, a refused add and a player that is gone were repeated, in German.
+- The checks above ran on builds of the same day. After the switch to
+  `acceptableInput`: a refused add, the refilled dialog without a binding loop,
+  and an empty Computer or one with a slash, which marks the field and disables
+  Add.
+- Dialog and notices also seen in German.
 - Not checked: landscape, a secondary's page.
 
 ## Device, 2026-12-29
@@ -106,5 +112,7 @@ By a separate assistant, not a human review.
   reviewed again.
 - Result and code quality: approve with changes; applied.
 - Second result review, of the notices of a failed add and the whole diff:
-  approve with changes; applied. The changes it led to were tested, not
-  reviewed again.
+  approve with changes; applied.
+- Third result review, of the whole diff against the code rules, after the
+  counter and the input check were replaced: request changes; applied. Reviewed
+  again: approve with changes (a test, texts); applied.

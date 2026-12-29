@@ -16,8 +16,8 @@ Page {
 
     // A secondary's /Status, and with it indexing, is its primary's copy.
     readonly property bool _hasLibrary: _player !== null && _player.groupRole !== Player.Secondary
-    readonly property bool _canChangeShares: _player !== null && _player.online && !_player.sharesBusy
-                                             && !removeRemorse.active
+    readonly property bool _canChangeShares: _player !== null && _player.online
+                                             && !_player.sharesBusy && !removeRemorse.active
     // The share last sent, for the dialog after a failed add; never the password.
     property var _lastShare: ({})
 
@@ -151,7 +151,8 @@ Page {
                 wrapMode: Text.Wrap
                 color: Theme.highlightColor
                 text: qsTr("No network shares")
-                visible: page._hasLibrary && page._player.sharesRead && page._player.shares.length === 0
+                visible: page._hasLibrary && page._player.sharesRead
+                         && page._player.shares.length === 0
             }
 
             Label {

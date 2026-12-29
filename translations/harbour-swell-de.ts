@@ -70,32 +70,32 @@
 <context>
     <name>AddShareDialog</name>
     <message>
-        <location filename="../qml/pages/AddShareDialog.qml" line="38"/>
+        <location filename="../qml/pages/AddShareDialog.qml" line="35"/>
         <source>Add</source>
         <translation>Hinzufügen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddShareDialog.qml" line="39"/>
+        <location filename="../qml/pages/AddShareDialog.qml" line="36"/>
         <source>Add network share</source>
         <translation>Netzwerkfreigabe hinzufügen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddShareDialog.qml" line="48"/>
+        <location filename="../qml/pages/AddShareDialog.qml" line="46"/>
         <source>Computer (name or address)</source>
         <translation>Computer (Name oder Adresse)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddShareDialog.qml" line="61"/>
+        <location filename="../qml/pages/AddShareDialog.qml" line="60"/>
         <source>Shared folder</source>
         <translation>Freigegebener Ordner</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddShareDialog.qml" line="74"/>
+        <location filename="../qml/pages/AddShareDialog.qml" line="73"/>
         <source>User name (optional)</source>
         <translation>Benutzername (optional)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AddShareDialog.qml" line="84"/>
+        <location filename="../qml/pages/AddShareDialog.qml" line="83"/>
         <source>Password (optional)</source>
         <translation>Kennwort (optional)</translation>
     </message>
@@ -463,78 +463,78 @@
         <translation>Keine Netzwerkfreigaben</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="162"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="163"/>
         <source>Indexing</source>
         <translation>Wird indiziert</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="176"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="177"/>
         <source>Add network share</source>
         <translation>Netzwerkfreigabe hinzufügen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="183"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="184"/>
         <source>Reindex</source>
         <translation>Neu indizieren</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="190"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="191"/>
         <source>Firmware</source>
         <translation>Firmware</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="204"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="205"/>
         <source>Starting update</source>
         <translation>Update wird gestartet</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="206"/>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="217"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="207"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="218"/>
         <source>The player is updating. This takes a few minutes.</source>
         <translation>Der Player wird aktualisiert. Das dauert einige Minuten.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="208"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="209"/>
         <source>Restarting</source>
         <translation>Player startet neu</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="210"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="211"/>
         <source>Updated to %1</source>
         <translation>Aktualisiert auf %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="212"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="213"/>
         <source>The update did not start. Restart Swell to try again.</source>
         <translation>Das Update wurde nicht gestartet. Starte Swell neu, um es erneut zu versuchen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="214"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="215"/>
         <source>The update did not finish. Restart Swell to try again.</source>
         <translation>Das Update wurde nicht abgeschlossen. Starte Swell neu, um es erneut zu versuchen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="220"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="221"/>
         <source>The update was not started.</source>
         <translation>Das Update wurde nicht gestartet.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="224"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="225"/>
         <source>Firmware %1 is available.</source>
         <translation>Firmware %1 ist verfügbar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="225"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="226"/>
         <source>A firmware update is available.</source>
         <translation>Ein Firmware-Update ist verfügbar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="228"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="229"/>
         <source>No update found.</source>
         <translation>Kein Update gefunden.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="242"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="243"/>
         <source>Start update</source>
         <translation>Update starten</translation>
     </message>

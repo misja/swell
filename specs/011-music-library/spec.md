@@ -120,6 +120,7 @@ one and reindexing after files changed need the official app.
 - Swell does not retry; Qt may resend when the connection drops. After each of
   the three, also a failed one, the list is read again and shows the result. A
   `refreshShares()` meanwhile sends nothing, as that read follows.
+  Otherwise a newer read replaces one in flight.
 - `Status` and `Client` get `indexing` as the player sends it: the number of
   songs so far, 0 when idle, whoever started it. The app shows "Indexing" when
   it is above 0, without the number.

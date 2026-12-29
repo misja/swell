@@ -47,7 +47,7 @@ struct Status {
     int groupVolume = -1;   // on a group's primary (section 2.1); -1 otherwise
     bool hasStreamUrl = false; // queue not the source: no next/previous, shuffle or repeat
     bool shuffle = false;   // the queue is shuffled (section 4.6)
-    int indexing = 0;       // songs indexed so far, 0 when idle (not described in the API; measured, spec 011)
+    int indexing = 0;       // songs indexed so far, 0 when idle (measured, spec 011)
     int repeat = 2;         // 0 the queue, 1 the track, 2 off (section 4.7); unknown counts as off
     // Stream actions (section 4.8): the URL to call for skip/back, empty when
     // the stream does not offer it. Relevant only with hasStreamUrl.

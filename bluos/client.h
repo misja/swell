@@ -384,13 +384,14 @@ public slots:
     // ones the player's own settings describe, as measured (spec 011).
     // Reads /cp/Shares into shares; a failed read keeps the last list. Sends
     // nothing while offline, or during a change, which reads the list itself.
+    // A read still in flight is replaced.
     void refreshShares();
     // Adds the share name (\\computer\share) with POST /cp/AddShare. The
     // player then indexes its library by itself. shareAdded(name) on
     // <addshare>, shareAddFailed on <error> or no answer, commandFailed on
     // anything else; without the player's own text, which could repeat the
-    // password. The password is only in the
-    // request, which follows no redirect; it is not encrypted.
+    // password. The password is only in the request, which follows no
+    // redirect; it is not encrypted.
     // addShare, removeShare and reindex run one at a time and only while
     // online; otherwise nothing is sent and commandFailed follows, for an add
     // while offline shareAddFailed.
@@ -561,6 +562,7 @@ private:
     QPointer<QNetworkReply> m_statusReply;
     QPointer<QNetworkReply> m_syncReply;
     QPointer<QNetworkReply> m_syncWatchReply;
+    QPointer<QNetworkReply> m_sharesReply;
     bool m_syncWatch = false;
     bool m_statusPolling = true;
     int m_syncBackoffMs = 0;
@@ -568,6 +570,7 @@ private:
     bool m_groupCommandRunning = false;
     bool m_groupBusy = false;
     QTimer m_pollTimer;
+    QTimer m_sharesTimer;
     QTimer m_positionTimer;
     int m_backoffMs = 0;
     QHash<QString, Gate> m_gates;       // keyed by path and parameter name
@@ -579,7 +582,6 @@ private:
     QList<Share> m_shares;
     bool m_sharesRead = false;
     bool m_sharesBusy = false;
-    int m_sharesGeneration = 0;   // of the last read or change; older answers are dropped
     QString m_presetsPrid;
     bool m_presetsCurrent = false;
     bool m_presetMoving = false;

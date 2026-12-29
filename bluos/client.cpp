@@ -30,6 +30,15 @@ QString describe(QNetworkReply *reply)
     return reply->errorString();
 }
 
+// Why a request with this HTTP status (0 without an answer) failed when the
+// player gave no error text; notDone when the answer was another one.
+QString failure(int http, const QString &notDone)
+{
+    if (http == 0)
+        return QStringLiteral("no answer");
+    return http == 200 ? notDone : QStringLiteral("HTTP %1").arg(http);
+}
+
 } // namespace
 
 Client::Client(QNetworkAccessManager *nam, const QString &host, int port, QObject *parent)
@@ -44,6 +53,9 @@ Client::Client(QNetworkAccessManager *nam, const QString &host, int port, QObjec
     m_pollTimer.setSingleShot(true);
     m_pollTimer.setTimerType(Qt::PreciseTimer);
     connect(&m_pollTimer, &QTimer::timeout, this, &Client::pollStatus);
+    m_sharesTimer.setSingleShot(true);
+    m_sharesTimer.setTimerType(Qt::PreciseTimer);
+    connect(&m_sharesTimer, &QTimer::timeout, this, &Client::refreshShares);
     m_positionTimer.setInterval(1000);
     connect(&m_positionTimer, &QTimer::timeout, this, &Client::positionChanged);
     connect(&m_upgradeTimer, &QTimer::timeout, this, &Client::checkUpgrade);
@@ -151,6 +163,9 @@ void Client::stop()
         m_syncReply->abort();
     if (m_syncWatchReply)
         m_syncWatchReply->abort();
+    m_sharesTimer.stop();
+    if (m_sharesReply)
+        m_sharesReply->abort();
     m_pendingAdds.clear();
     for (Gate &gate : m_gates) {
         if (gate.timer)
@@ -561,12 +576,26 @@ void Client::refreshInputs()
 
 void Client::refreshShares()
 {
-    if (!online() || m_sharesBusy)
+    if (!m_running || !online() || m_sharesBusy)
         return;
-    const int generation = ++m_sharesGeneration;
-    fetch(QStringLiteral("/cp/Shares"), QString(), [this, generation](const QByteArray &body) {
-        const Shares shares = parseShares(body);
-        if (generation != m_sharesGeneration || !shares.ok)
+    const QString path = QStringLiteral("/cp/Shares");
+    const int wait = msUntilAllowed(path);
+    if (wait > 0) {
+        m_sharesTimer.start(wait);
+        return;
+    }
+    // The latest read counts; an older one may hang on a lost connection.
+    if (m_sharesReply)
+        m_sharesReply->abort();
+    QNetworkReply *reply = get(path, QString(), m_timing.commandTimeoutMs);
+    m_sharesReply = reply;
+    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+        reply->deleteLater();
+        m_sharesReply = nullptr;
+        if (reply->error() != QNetworkReply::NoError)
+            return;
+        const Shares shares = parseShares(reply->readAll());
+        if (!shares.ok)
             return;
         if (m_sharesRead && shares.items == m_shares)
             return;
@@ -602,7 +631,7 @@ void Client::addShare(const QString &name, const QString &userName, const QStrin
         else if (!error.isEmpty())
             emit shareAddFailed(ShareRefused);
         else
-            emit commandFailed(path, http == 200 ? QStringLiteral("not added") : QStringLiteral("HTTP %1").arg(http));
+            emit commandFailed(path, failure(http, QStringLiteral("not added")));
         // Also after a failure: one without an answer may have been carried out.
         refreshShares();
     });
@@ -626,8 +655,7 @@ void Client::removeShare(const QString &name)
         } else {
             QString error = parseError(body);
             if (error.isEmpty())
-                error = http ? (http == 200 ? QStringLiteral("not removed") : QStringLiteral("HTTP %1").arg(http))
-                             : QStringLiteral("no answer");
+                error = failure(http, QStringLiteral("not removed"));
             emit commandFailed(path, error);
         }
         refreshShares();
@@ -642,8 +670,13 @@ void Client::reindex()
     setSharesBusy(true);
     fetch(path, QString(), [this, path](const QByteArray &body) {
         setSharesBusy(false);
-        if (!hasRoot(body, "indexing"))
-            emit commandFailed(path, body.isEmpty() ? QStringLiteral("no answer") : QStringLiteral("refused"));
+        if (!hasRoot(body, "indexing")) {
+            QString error = parseError(body);
+            if (error.isEmpty())
+                error = body.isEmpty() ? QStringLiteral("no answer")
+                                       : QStringLiteral("not started");
+            emit commandFailed(path, error);
+        }
         refreshShares();   // a read asked for meanwhile was not sent
     });
 }
@@ -653,7 +686,8 @@ bool Client::canChangeShares(const QString &path)
     // A stopped client keeps its last availability.
     if (m_running && online() && !m_sharesBusy)
         return true;
-    emit commandFailed(path, m_sharesBusy ? QStringLiteral("another request runs") : QStringLiteral("offline"));
+    emit commandFailed(path, m_sharesBusy ? QStringLiteral("another request runs")
+                                          : QStringLiteral("offline"));
     return false;
 }
 
@@ -663,7 +697,8 @@ void Client::setSharesBusy(bool busy)
         return;
     m_sharesBusy = busy;
     // A list read before the change no longer counts.
-    ++m_sharesGeneration;
+    if (m_sharesReply)
+        m_sharesReply->abort();
     emit sharesBusyChanged();
 }
 
@@ -844,8 +879,7 @@ void Client::movePreset(int fromId, int toId, const QString &prid)
         }
         QString error = parseError(reply);
         if (error.isEmpty())
-            error = http ? (http == 200 ? QStringLiteral("not moved") : QStringLiteral("HTTP %1").arg(http))
-                         : QStringLiteral("no answer");
+            error = failure(http, QStringLiteral("not moved"));
         emit commandFailed(path, error);
         emit presetMoveFailed();
     });
@@ -1252,7 +1286,8 @@ void Client::postForm(const QString &path, const QByteArray &form,
         // A reply cut off after its status line is no answer either.
         const int http = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         const bool cut = reply->error() != QNetworkReply::NoError && http == 200;
-        handler(cut ? 0 : http, reply->readAll());
+        const bool answered = http && !cut;
+        handler(answered ? http : 0, answered ? reply->readAll() : QByteArray());
     });
 }
 

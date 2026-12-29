@@ -20,10 +20,7 @@ Dialog {
     readonly property string shareName: "\\\\" + computerName + "\\" + folderName
 
     allowedOrientations: Orientation.All
-    // From the fields: through the properties above, a refilled dialog reports
-    // a binding loop.
-    canAccept: computerField.text.trim() !== "" && !/[\\\/]/.test(computerField.text)
-               && folderField.text.trim() !== ""
+    canAccept: computerField.acceptableInput && folderField.acceptableInput
 
     SilicaFlickable {
         anchors.fill: parent
@@ -45,10 +42,11 @@ Dialog {
                 width: parent.width
                 focus: true
                 text: dialog.computer
+                acceptableInput: text.trim() !== "" && !/[\\\/]/.test(text)
                 label: qsTr("Computer (name or address)")
                 placeholderText: label
                 inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
-                EnterKey.enabled: text.length > 0
+                EnterKey.enabled: acceptableInput
                 EnterKey.iconSource: "image://theme/icon-m-enter-next"
                 EnterKey.onClicked: folderField.focus = true
             }
@@ -58,10 +56,11 @@ Dialog {
 
                 width: parent.width
                 text: dialog.folder
+                acceptableInput: text.trim() !== ""
                 label: qsTr("Shared folder")
                 placeholderText: label
                 inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
-                EnterKey.enabled: text.length > 0
+                EnterKey.enabled: acceptableInput
                 EnterKey.iconSource: "image://theme/icon-m-enter-next"
                 EnterKey.onClicked: userField.focus = true
             }

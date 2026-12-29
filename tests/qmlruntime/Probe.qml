@@ -61,7 +61,8 @@ Item {
     // PlayerSettingsPage: the shares (spec 011).
     function shares() {
         return _player.shares.map(function(s) { return s.name + "|" + s.userName }).join(" ")
-                + " " + _player.shares.length + " " + _player.sharesRead + " " + (_player.indexing > 0)
+                + " " + _player.shares.length + " " + _player.sharesRead
+                + " " + (_player.indexing > 0)
     }
     // harbour-swell.qml: why an add failed.
     property string shareError

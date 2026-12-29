@@ -15,3 +15,5 @@ Written on 2026-12-29 after the build.
 - [x] Device: add, a wrong password, remove.
 - [ ] Device: cancel a remove, reindex (AC 7).
 - [x] Notices of a failed add; second result review; findings applied.
+- [x] Own counter and input check replaced by the platform's; third result
+      review; findings applied.

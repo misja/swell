@@ -33,9 +33,12 @@ Platform parts: `Dialog`, `PasswordField`, `RemorsePopup`, `ContextMenu`,
 - **One fixed notice for a failed add**: it did not say what to check.
 - **Sending `/Reindex` after an add or a remove**: the player indexes by
   itself, and would do it once more.
-- **A list read that was asked for before a change**: `fetch` gives no reply to
-  abort, so a number tells an old answer apart, as `m_upgradeStartGeneration`
-  does for the upgrade.
+- **A number that tells an old list from a new one**: built first, then
+  replaced. A read in flight is aborted when a change or a newer read starts,
+  with a `QTimer` for the one-second rule and a `QPointer` to the reply, as for
+  `/Status`.
+- **A check of our own in `canAccept`**: built first, then replaced by
+  `acceptableInput` on the fields, as Jolla's `ManualProxyDialog.qml` does.
 
 ## Tests
 

@@ -37,6 +37,9 @@ private slots:
     void oneChangeAtATime();
     void aReadDuringAChangeSendsNothing();
     void aReadFromBeforeAChangeDoesNotCount();
+    void aNewerReadReplacesOne();
+    void aStopEndsARead();
+    void aStopEndsAReadThatWaits();
     void nothingIsSentWhileAway();
 
 private:
@@ -59,16 +62,21 @@ static const QString MUSIC = QStringLiteral("\\\\computer\\music");
 // A form value as the player decodes it.
 static QString field(const QByteArray &body, const char *name)
 {
-    for (const QByteArray &pair : body.split('&'))
-        if (pair.startsWith(QByteArray(name) + '='))
-            return QString::fromUtf8(QByteArray::fromPercentEncoding(pair.mid(int(qstrlen(name)) + 1).replace('+', ' ')));
+    const QByteArray key = QByteArray(name) + '=';
+    for (const QByteArray &pair : body.split('&')) {
+        if (pair.startsWith(key)) {
+            const QByteArray value = pair.mid(key.size()).replace('+', ' ');
+            return QString::fromUtf8(QByteArray::fromPercentEncoding(value));
+        }
+    }
     return QStringLiteral("(missing)");
 }
 
 void TstShares::publish(int indexing)
 {
-    m_player->setStatus("<status etag=\"e" + QByteArray::number(++m_etag) + "\"><state>stop</state><indexing>"
-                        + QByteArray::number(indexing) + "</indexing><syncStat>s</syncStat></status>");
+    m_player->setStatus("<status etag=\"e" + QByteArray::number(++m_etag)
+                        + "\"><state>stop</state><indexing>" + QByteArray::number(indexing)
+                        + "</indexing><syncStat>s</syncStat></status>");
 }
 
 int TstShares::posts(const char *path) const
@@ -89,17 +97,20 @@ void TstShares::init()
     m_player->serve(QStringLiteral("/RadioBrowse"), "<radiotime service=\"Capture\"/>");
     m_player->handle(LIST, [this](const QUrlQuery &) {
         QByteArray xml = "<shares count=\"" + QByteArray::number(m_names.size()) + "\">\n";
-        for (const QString &name : m_names)
-            xml += "<share>\n<sharename>" + name.toHtmlEscaped().toUtf8() + "</sharename>\n<username>"
-                    + m_users.value(name).toHtmlEscaped().toUtf8() + "</username>\n</share>\n";
+        for (const QString &name : m_names) {
+            xml += "<share>\n<sharename>" + name.toHtmlEscaped().toUtf8()
+                    + "</sharename>\n<username>" + m_users.value(name).toHtmlEscaped().toUtf8()
+                    + "</username>\n</share>\n";
+        }
         return xml + "\n</shares>";
     });
     // The share `refused` stands for an unknown computer or folder and for a
     // wrong password: the player answers all three alike.
     m_player->handlePost(ADD, [this](const QUrlQuery &, const QByteArray &body) {
+        const QByteArray mounted = "<error><message>Share already mounted</message></error>";
         const QString name = field(body, "sharename");
         if (m_names.contains(name))
-            return qMakePair(200, QByteArray("<error><message>Share already mounted</message></error>"));
+            return qMakePair(200, mounted);
         if (name.endsWith(QLatin1String("refused")))
             return qMakePair(200, QByteArray("<error><message>Addshare failed</message></error>"));
         m_names.append(name);
@@ -111,7 +122,8 @@ void TstShares::init()
         if (!m_names.removeOne(field(body, "sharename")))
             return qMakePair(200, QByteArray("<error><message>Share not found</message></error>"));
         publish(1);
-        return qMakePair(200, QByteArray("<removeshare><message>Share removed</message></removeshare>"));
+        const QByteArray removed = "<removeshare><message>Share removed</message></removeshare>";
+        return qMakePair(200, removed);
     });
     m_player->handle(QStringLiteral("/Reindex"), [this](const QUrlQuery &) {
         publish(1);
@@ -183,8 +195,10 @@ void TstShares::addSendsTheForm_data()
     QTest::addColumn<QByteArray>("form");
     QTest::newRow("no account") << "\\\\computer\\new" << "" << ""
         << QByteArray("sharename=%5C%5Ccomputer%5Cnew&username=&password=");
-    QTest::newRow("reserved characters") << QStringLiteral("\\\\computer\\R&B + \u00e9") << "a b" << " p&1+2%3=\\ "
-        << QByteArray("sharename=%5C%5Ccomputer%5CR%26B%20%2B%20%C3%A9&username=a%20b&password=%20p%261%2B2%253%3D%5C%20");
+    QTest::newRow("reserved characters") << QStringLiteral("\\\\computer\\R&B + \u00e9")
+        << "a b" << " p&1+2%3=\\ "
+        << QByteArray("sharename=%5C%5Ccomputer%5CR%26B%20%2B%20%C3%A9&username=a%20b"
+                      "&password=%20p%261%2B2%253%3D%5C%20");
 }
 
 void TstShares::addSendsTheForm()
@@ -223,12 +237,15 @@ void TstShares::aFailedAddIsReported_data()
     QTest::addColumn<int>("http");
     QTest::addColumn<QByteArray>("answer");   // empty: as measured
     QTest::addColumn<int>("error");           // -1: commandFailed
-    QTest::newRow("refused") << "\\\\computer\\refused" << 0 << QByteArray() << int(Client::ShareRefused);
+    QTest::newRow("refused") << "\\\\computer\\refused" << 0 << QByteArray()
+        << int(Client::ShareRefused);
     QTest::newRow("already there") << MUSIC << 0 << QByteArray() << int(Client::ShareExists);
     // Invented:
     QTest::newRow("the password repeated") << "\\\\computer\\new" << 200
-        << QByteArray("<error><message>bad password s3cret&amp;1</message></error>") << int(Client::ShareRefused);
-    QTest::newRow("another document") << "\\\\computer\\new" << 200 << QByteArray("<html>s3cret&amp;1</html>") << -1;
+        << QByteArray("<error><message>bad password s3cret&amp;1</message></error>")
+        << int(Client::ShareRefused);
+    QTest::newRow("another document") << "\\\\computer\\new" << 200
+        << QByteArray("<html>s3cret&amp;1</html>") << -1;
     QTest::newRow("an error status") << "\\\\computer\\new" << 500
         << QByteArray("<addshare><message>s3cret&amp;1</message></addshare>") << -1;
 }
@@ -239,8 +256,11 @@ void TstShares::aFailedAddIsReported()
     QFETCH(int, http);
     QFETCH(QByteArray, answer);
     QFETCH(int, error);
-    if (http)
-        m_player->handlePost(ADD, [http, answer](const QUrlQuery &, const QByteArray &) { return qMakePair(http, answer); });
+    if (http) {
+        m_player->handlePost(ADD, [http, answer](const QUrlQuery &, const QByteArray &) {
+            return qMakePair(http, answer);
+        });
+    }
     QSignalSpy added(m_client, &Client::shareAdded);
     QSignalSpy failed(m_client, &Client::shareAddFailed);
     QSignalSpy command(m_client, &Client::commandFailed);
@@ -282,7 +302,8 @@ void TstShares::theFormIsNotSentOnAfterARedirect()
     other.serve(ADD, "<addshare><message>Share added</message></addshare>");
     FakePlayer player;
     QVERIFY(player.listen());
-    player.serve(QStringLiteral("/SyncStatus"), "<SyncStatus etag=\"s\" syncStat=\"s\" name=\"Den\"/>");
+    player.serve(QStringLiteral("/SyncStatus"),
+                 "<SyncStatus etag=\"s\" syncStat=\"s\" name=\"Den\"/>");
     player.setStatus("<status etag=\"e\"><state>stop</state><syncStat>s</syncStat></status>");
     player.redirect(ADD, QUrl(QStringLiteral("http://127.0.0.1:%1/cp/AddShare").arg(other.port())));
     Client client(m_nam, QStringLiteral("127.0.0.1"), player.port());
@@ -325,7 +346,8 @@ void TstShares::removeSendsTheName()
     QSignalSpy removed(m_client, &Client::shareRemoved);
     m_client->removeShare(m_client->shares().at(1).name);
     QTRY_COMPARE(removed.size(), 1);
-    QCOMPARE(m_player->requests(REMOVE).value(0).body, QByteArray("sharename=%5C%5Ccomputer%5CR%26B"));
+    QCOMPARE(m_player->requests(REMOVE).value(0).body,
+             QByteArray("sharename=%5C%5Ccomputer%5CR%26B"));
     QTRY_COMPARE(m_client->shares().size(), 1);
     QCOMPARE(m_client->shares().at(0).name, MUSIC);
 }
@@ -362,10 +384,13 @@ void TstShares::reindexIsShown()
 
 void TstShares::aFailedReindexIsReported()
 {
-    m_player->handle(QStringLiteral("/Reindex"), [](const QUrlQuery &) { return QByteArray("<error>invented</error>"); });
+    m_player->handle(QStringLiteral("/Reindex"), [](const QUrlQuery &) {
+        return QByteArray("<error><message>invented</message></error>");
+    });
     QSignalSpy failed(m_client, &Client::commandFailed);
     m_client->reindex();
     QTRY_COMPARE(failed.size(), 1);
+    QCOMPARE(failed.at(0).at(1).toString(), QStringLiteral("invented"));
     QVERIFY(!m_client->sharesBusy());
 }
 
@@ -396,20 +421,69 @@ void TstShares::aReadDuringAChangeSendsNothing()
 
 void TstShares::aReadFromBeforeAChangeDoesNotCount()
 {
-    // The first read is answered late, with the list as it was (invented).
-    int reads = 0;
-    m_player->handle(LIST, [&reads](const QUrlQuery &) {
-        return ++reads == 1 ? QByteArray("<shares count=\"0\"></shares>")
-                            : QByteArray("<shares count=\"1\"><share><sharename>x</sharename></share></shares>");
+    // The first read would be answered after the change and before the next
+    // read is due (300 ms), with the list as it was (invented).
+    m_player->handle(LIST, [this](const QUrlQuery &) {
+        const QByteArray one = "<shares><share><sharename>x</sharename></share></shares>";
+        return m_player->requests(LIST).size() == 1 ? QByteArray("<shares></shares>") : one;
     });
-    m_player->delay(LIST, 300);
+    m_player->delay(LIST, 150);
     QSignalSpy changed(m_client, &Client::sharesChanged);
     m_client->refreshShares();
     QTRY_COMPARE(m_player->requests(LIST).size(), 1);
     m_client->addShare(QStringLiteral("\\\\computer\\new"), QString(), QString());
     QTRY_COMPARE(m_client->shares().size(), 1);
-    QCOMPARE(reads, 2);
+    QCOMPARE(m_player->requests(LIST).size(), 2);
     QCOMPARE(changed.size(), 1);
+}
+
+void TstShares::aNewerReadReplacesOne()
+{
+    // The first read hangs; its answer, after the second's, would be an old
+    // list (invented).
+    int answers = 0;
+    m_player->handle(LIST, [&answers](const QUrlQuery &) {
+        const QByteArray one = "<shares><share><sharename>x</sharename></share></shares>";
+        return ++answers == 1 ? one : QByteArray("<shares></shares>");
+    });
+    m_player->delay(LIST, 800);
+    QSignalSpy changed(m_client, &Client::sharesChanged);
+    m_client->refreshShares();
+    QTRY_COMPARE(m_player->requests(LIST).size(), 1);
+    m_player->delay(LIST, 0);
+    m_client->refreshShares();
+    QTRY_COMPARE(changed.size(), 1);
+    QCOMPARE(m_player->requests(LIST).size(), 2);
+    QTest::qWait(1000);
+    QCOMPARE(changed.size(), 1);
+    QCOMPARE(m_client->shares().size(), 1);
+}
+
+void TstShares::aStopEndsARead()
+{
+    m_player->delay(LIST, 300);
+    QSignalSpy changed(m_client, &Client::sharesChanged);
+    m_client->refreshShares();
+    QTRY_COMPARE(m_player->requests(LIST).size(), 1);
+    m_client->stop();
+    QTest::qWait(400);
+    QCOMPARE(changed.size(), 0);
+    m_client->start();
+    QTRY_VERIFY(m_client->online());
+    m_client->refreshShares();
+    QTRY_COMPARE(changed.size(), 1);
+    QCOMPARE(m_client->shares().size(), 1);
+}
+
+void TstShares::aStopEndsAReadThatWaits()
+{
+    // The second read waits for the one-second rule.
+    m_client->refreshShares();
+    QTRY_VERIFY(m_client->sharesRead());
+    m_client->refreshShares();
+    m_client->stop();
+    QTest::qWait(400);
+    QCOMPARE(m_player->requests(LIST).size(), 1);
 }
 
 void TstShares::nothingIsSentWhileAway()
@@ -427,7 +501,8 @@ void TstShares::nothingIsSentWhileAway()
     QCOMPARE(notAdded.at(0).at(0).value<Client::ShareError>(), Client::ShareNoAnswer);
     QVERIFY(!m_client->sharesBusy());
     QTest::qWait(400);
-    QCOMPARE(posts("/cp/AddShare") + posts("/cp/RemoveShare") + posts("/Reindex") + posts("/cp/Shares"), 0);
+    QCOMPARE(posts("/cp/AddShare") + posts("/cp/RemoveShare"), 0);
+    QCOMPARE(posts("/Reindex") + posts("/cp/Shares"), 0);
 }
 
 QTEST_GUILESS_MAIN(TstShares)
