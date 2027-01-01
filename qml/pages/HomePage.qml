@@ -247,7 +247,7 @@ Page {
                         }
                     }
 
-                    Image {
+                    HighlightImage {
                         id: inputIcon
                         x: Theme.horizontalPageMargin
                         anchors.verticalCenter: parent.verticalCenter
@@ -256,6 +256,8 @@ Page {
                         fillMode: Image.PreserveAspectFit
                         sourceSize.width: width
                         sourceSize.height: height
+                        color: Theme.primaryColor
+                        highlighted: inputItem.highlighted
                         source: modelData.image
                     }
                     Label {
