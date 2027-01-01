@@ -195,35 +195,12 @@ Page {
             }
 
             // Last, as it comes and goes with the A/V mode.
-            Slider {
-                id: latency
-
-                readonly property var _setting: page._shown("latency")
-                                                && page._settings.latency.step
-                                                ? page._settings.latency : null
-
-                width: parent.width
-                visible: _setting !== null
+            SettingSlider {
+                setting: page._shown("latency") && page._settings.latency.step
+                         ? page._settings.latency : null
+                canChange: page._canChange
                 enabled: page._enabled("latency")
-                label: _setting ? _setting.label : ""
-                minimumValue: _setting ? _setting.minimum : 0
-                // Without a setting above any minimum, as the two change in turn.
-                maximumValue: _setting ? _setting.maximum : Number.MAX_VALUE
-                stepSize: _setting ? _setting.step : 1
-                valueText: _setting ? Math.round(value) + " " + _setting.unit : ""
-                // Follows the player, except while it is held or a change runs.
-                Binding {
-                    target: latency
-                    property: "value"
-                    value: latency._setting ? latency._setting.value : 0
-                    when: !latency.down && page._canChange
-                }
-                onReleased: {
-                    var picked = Math.round(value)
-                    if (_setting && picked !== _setting.value) {
-                        page._set("latency", picked)
-                    }
-                }
+                onPicked: page._set("latency", number)
             }
         }
 

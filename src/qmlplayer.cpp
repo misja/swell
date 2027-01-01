@@ -14,6 +14,7 @@ QmlPlayer::QmlPlayer(QNetworkAccessManager *nam, const QString &host, int port, 
     connect(this, &BluOS::Client::sourcesChanged, this, &QmlPlayer::updateSources);
     connect(this, &BluOS::Client::bluetoothModesChanged, this, &QmlPlayer::updateBluetoothModes);
     connect(this, &BluOS::Client::sourceSettingsChanged, this, &QmlPlayer::updateSourceSettings);
+    connect(this, &BluOS::Client::audioSettingsChanged, this, &QmlPlayer::updateAudioSettings);
 }
 
 void QmlPlayer::updatePresets()
@@ -89,25 +90,38 @@ void QmlPlayer::updateBluetoothModes()
     emit qmlBluetoothModesChanged();
 }
 
-void QmlPlayer::updateSourceSettings()
+QVariantMap QmlPlayer::settingsMap(const QList<BluOS::Setting> &settings) const
 {
-    QVariantMap settings;
-    for (const BluOS::SourceSetting &s : sourceSettings()) {
+    QVariantMap map;
+    for (const BluOS::Setting &s : settings) {
         QVariantList choices;
-        for (const BluOS::SourceChoice &c : s.choices) {
+        for (const BluOS::SettingChoice &c : s.choices) {
             QVariantMap choice;
             choice.insert(QStringLiteral("value"), c.value);
+            choice.insert(QStringLiteral("name"), c.name);
             choice.insert(QStringLiteral("image"), resolveImage(c.image));
             choices.append(choice);
         }
         QVariantMap item;
         item.insert(QStringLiteral("label"), s.label);
-        if (s.type == QLatin1String("boolean"))
+        if (s.type == QLatin1String("dual-range")) {
+            const QStringList ends = s.value.split(QLatin1Char(','));
+            bool low = false;
+            bool high = false;
+            const int lowest = ends.value(0).toInt(&low);
+            const int highest = ends.value(1).toInt(&high);
+            if (!s.ranged || ends.size() != 2 || !low || !high || lowest >= highest)
+                continue;
+            item.insert(QStringLiteral("lowest"), lowest);
+            item.insert(QStringLiteral("highest"), highest);
+            item.insert(QStringLiteral("minimumDistance"), s.minimumDistance);
+        } else if (s.type == QLatin1String("boolean")) {
             item.insert(QStringLiteral("value"), s.value == QLatin1String("ON"));
-        else if (s.ranged)
+        } else if (s.ranged) {
             item.insert(QStringLiteral("value"), s.value.toInt());
-        else
+        } else {
             item.insert(QStringLiteral("value"), s.value);
+        }
         item.insert(QStringLiteral("explanation"), s.explanation);
         item.insert(QStringLiteral("available"), s.available);
         item.insert(QStringLiteral("hidden"), !s.available && s.hideUnavailable);
@@ -118,15 +132,46 @@ void QmlPlayer::updateSourceSettings()
             item.insert(QStringLiteral("step"), s.step);
             item.insert(QStringLiteral("unit"), s.unit);
         }
-        settings.insert(s.key, item);
+        map.insert(s.key, item);
     }
-    m_qmlSourceSettings = settings;
+    return map;
+}
+
+void QmlPlayer::updateSourceSettings()
+{
+    m_qmlSourceSettings = settingsMap(sourceSettings());
     emit qmlSourceSettingsChanged();
+}
+
+void QmlPlayer::updateAudioSettings()
+{
+    // A choice shows at once: a value under way goes before the player's.
+    QList<BluOS::Setting> settings = audioSettings();
+    const QHash<QString, QString> pending = audioPending();
+    for (BluOS::Setting &s : settings)
+        s.value = pending.value(s.key, s.value);
+    m_qmlAudioSettings = settingsMap(settings);
+    emit qmlAudioSettingsChanged();
 }
 
 void QmlPlayer::switchSourceSetting(const QString &id, const QString &key, bool on)
 {
     setSourceSetting(id, key, on ? QStringLiteral("ON") : QStringLiteral("OFF"));
+}
+
+void QmlPlayer::switchAudioSetting(const QString &key, bool on)
+{
+    setAudioSetting(key, on ? QStringLiteral("ON") : QStringLiteral("OFF"));
+}
+
+void QmlPlayer::setAudioRange(const QString &key, int lowest, int highest)
+{
+    setAudioSetting(key, QStringLiteral("%1,%2").arg(lowest).arg(highest));
+}
+
+void QmlPlayer::pressAudioButton(const QString &key)
+{
+    setAudioSetting(key, QStringLiteral("1"));
 }
 
 BluOS::Client *QmlPlayerModel::newClient(QNetworkAccessManager *nam, const QString &host, int port,

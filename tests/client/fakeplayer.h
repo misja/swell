@@ -205,13 +205,18 @@ private:
         const QUrlQuery query(target);
         const QString path = target.path();
         m_requests.append({ path, query, m_clock.elapsed(), raw, requestLine.at(0), body, contentType });
-        if (requestLine.at(0) == "POST" && m_postHandlers.contains(path) && !m_failures.contains(path)
-                && !m_delays.contains(path)) {
-            const QPair<int, QByteArray> answer = m_postHandlers.value(path)(query, body);
-            socket->write("HTTP/1.1 " + QByteArray::number(answer.first) + " X\r\nContent-Type: text/xml\r\n"
-                          "Content-Length: " + QByteArray::number(answer.second.size())
-                          + "\r\nConnection: close\r\n\r\n" + answer.second);
-            socket->disconnectFromHost();
+        if (requestLine.at(0) == "POST" && m_postHandlers.contains(path)
+                && !m_failures.contains(path)) {
+            const auto handler = m_postHandlers.value(path);
+            if (!m_delays.contains(path)) {
+                answerPost(socket, handler(query, body));
+                return;
+            }
+            // Carried out late, also for a client that no longer waits.
+            QPointer<QTcpSocket> guarded(socket);
+            QTimer::singleShot(m_delays.value(path), this, [this, guarded, handler, query, body]() {
+                answerPost(guarded, handler(query, body));
+            });
             return;
         }
 
@@ -250,6 +255,17 @@ private:
             return;
         }
         respond(socket, path, query);
+    }
+
+    void answerPost(QTcpSocket *socket, const QPair<int, QByteArray> &answer)
+    {
+        if (!socket)
+            return;
+        socket->write("HTTP/1.1 " + QByteArray::number(answer.first)
+                      + " X\r\nContent-Type: text/xml\r\n"
+                      "Content-Length: " + QByteArray::number(answer.second.size())
+                      + "\r\nConnection: close\r\n\r\n" + answer.second);
+        socket->disconnectFromHost();
     }
 
     void respond(QTcpSocket *socket, const QString &path, const QUrlQuery &query)

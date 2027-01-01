@@ -2,6 +2,7 @@
 #include "xml.h"
 
 #include <QHash>
+#include <QUrl>
 #include <QXmlStreamReader>
 
 namespace BluOS {
@@ -415,24 +416,44 @@ CaptureSettings parseCaptureSettings(const QByteArray &xml)
     return s;
 }
 
-SourceSettings parseSourceSettings(const QByteArray &xml, const QString &id)
+// The path of a setting's or group's url, which can be a full address.
+static QString settingPath(const QXmlStreamAttributes &attributes)
 {
-    SourceSettings s;
+    const QString path = QUrl(attributes.value(QLatin1String("url")).toString()).path();
+    return path.startsWith(QLatin1Char('/')) ? path : QString();
+}
+
+static void readRange(const QXmlStreamAttributes &a, Setting *item)
+{
+    bool low = false;
+    bool high = false;
+    bool step = true;
+    item->minimum = a.value(QLatin1String("min")).toInt(&low);
+    item->maximum = a.value(QLatin1String("max")).toInt(&high);
+    if (a.hasAttribute(QLatin1String("step")))
+        item->step = a.value(QLatin1String("step")).toInt(&step);
+    item->minimumDistance = a.value(QLatin1String("minRange")).toInt();
+    item->unit = a.value(QLatin1String("units")).toString();
+    item->ranged = low && high && step && item->step > 0 && item->minimum < item->maximum;
+}
+
+SettingsPage parseSettingsPage(const QByteArray &xml, const QString &id, const QString &prefix)
+{
+    SettingsPage s;
     QXmlStreamReader reader(xml);
     if (!enterRoot(reader, "settings", &s.error))
         return s;
-    const QString page = QStringLiteral("capture-") + id;
-    const QString prefix = page + QLatin1Char('-');
     bool found = false;
     QHash<QString, QString> values;
-    QList<QHash<QString, QString>> needed;   // of each item
+    QList<QHash<QString, QStringList>> needed;   // of each item: any of these values
     while (reader.readNextStartElement()) {
         if (reader.name() != QLatin1String("menuGroup")
-                || reader.attributes().value(QLatin1String("id")) != page) {
+                || reader.attributes().value(QLatin1String("id")) != id) {
             reader.skipCurrentElement();
             continue;
         }
         found = true;
+        const QString groupPath = settingPath(reader.attributes());
         while (reader.readNextStartElement()) {
             const QXmlStreamAttributes a = reader.attributes();
             const QString name = a.value(QLatin1String("name")).toString();
@@ -440,35 +461,42 @@ SourceSettings parseSourceSettings(const QByteArray &xml, const QString &id)
                 reader.skipCurrentElement();
                 continue;
             }
-            SourceSetting item;
+            Setting item;
             item.key = name.mid(prefix.size());
             item.label = a.value(QLatin1String("displayName")).toString();
             item.type = a.value(QLatin1String("class")).toString();
             item.value = a.value(QLatin1String("value")).toString();
+            item.path = settingPath(a);
+            if (item.path.isEmpty())
+                item.path = groupPath;
+            item.description = a.value(QLatin1String("description")).toString();
             item.explanation = a.value(QLatin1String("explanation")).toString();
             item.helpUrl = a.value(QLatin1String("helpUrl")).toString();
             item.hideUnavailable = a.value(QLatin1String("hideIfDisabled"))
                     == QLatin1String("true");
             values.insert(name, item.value);
-            QHash<QString, QString> needs;
+            QHash<QString, QStringList> needs;
             while (reader.readNextStartElement()) {
                 const QXmlStreamAttributes v = reader.attributes();
                 if (reader.name() == QLatin1String("dependsOn")) {
-                    needs.insert(v.value(QLatin1String("name")).toString(),
-                                 v.value(QLatin1String("value")).toString());
-                } else if (reader.name() == QLatin1String("value")
-                           && item.type == QLatin1String("range")) {
-                    bool low = false;
-                    bool high = false;
-                    bool step = false;
-                    item.minimum = v.value(QLatin1String("min")).toInt(&low);
-                    item.maximum = v.value(QLatin1String("max")).toInt(&high);
-                    item.step = v.value(QLatin1String("step")).toInt(&step);
-                    item.unit = v.value(QLatin1String("units")).toString();
-                    item.ranged = low && high && step && item.step > 0
-                            && item.minimum < item.maximum;
+                    // The value as an attribute, or several as elements.
+                    QStringList &accepted = needs[v.value(QLatin1String("name")).toString()];
+                    if (v.hasAttribute(QLatin1String("value")))
+                        accepted << v.value(QLatin1String("value")).toString();
+                    while (reader.readNextStartElement()) {
+                        if (reader.name() == QLatin1String("value"))
+                            accepted << reader.readElementText();
+                        else
+                            reader.skipCurrentElement();
+                    }
+                    continue;
+                }
+                if (reader.name() == QLatin1String("value")
+                        && (item.type == QLatin1String("range")
+                            || item.type == QLatin1String("dual-range"))) {
+                    readRange(v, &item);
                 } else if (reader.name() == QLatin1String("value")) {
-                    SourceChoice choice;
+                    SettingChoice choice;
                     choice.value = v.value(QLatin1String("name")).toString();
                     choice.name = v.value(QLatin1String("displayName")).toString();
                     choice.image = v.value(QLatin1String("icon")).toString();
@@ -482,16 +510,16 @@ SourceSettings parseSourceSettings(const QByteArray &xml, const QString &id)
     }
     // A setting can depend on one further down.
     for (int i = 0; i < s.items.size(); ++i) {
-        const QHash<QString, QString> &needs = needed.at(i);
+        const QHash<QString, QStringList> &needs = needed.at(i);
         for (auto it = needs.cbegin(); it != needs.cend(); ++it) {
-            if (values.value(it.key()) != it.value())
+            if (!it.value().contains(values.value(it.key())))
                 s.items[i].available = false;
         }
     }
     s.ok = finish(reader, &s.error);
     if (s.ok && !found) {
         s.ok = false;
-        s.error = QStringLiteral("not the settings of this input");
+        s.error = QStringLiteral("not the settings asked for");
     }
     return s;
 }

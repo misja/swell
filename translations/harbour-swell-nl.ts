@@ -101,6 +101,44 @@
     </message>
 </context>
 <context>
+    <name>AudioPage</name>
+    <message>
+        <location filename="../qml/pages/AudioPage.qml" line="74"/>
+        <source>Resetting audio settings</source>
+        <translation>Audio-instellingen worden hersteld</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AudioPage.qml" line="120"/>
+        <source>Audio</source>
+        <translation>Audio</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AudioPage.qml" line="184"/>
+        <source>%1 to %2</source>
+        <translation>%1 tot %2</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AudioPage.qml" line="214"/>
+        <source>No audio settings</source>
+        <translation>Geen audio-instellingen</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AudioPage.qml" line="215"/>
+        <source>Player not reachable</source>
+        <translation>Speler niet bereikbaar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AudioPage.qml" line="216"/>
+        <source>The player could not load this</source>
+        <translation>De speler kon dit niet laden</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AudioPage.qml" line="217"/>
+        <source>Swell will try again when it is back</source>
+        <translation>Swell probeert het opnieuw zodra hij terug is</translation>
+    </message>
+</context>
+<context>
     <name>BrowsePage</name>
     <message>
         <location filename="../qml/pages/BrowsePage.qml" line="43"/>
@@ -366,17 +404,17 @@
         <translation>Er is niets hernoemd.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/InputPage.qml" line="238"/>
+        <location filename="../qml/pages/InputPage.qml" line="215"/>
         <source>Player not reachable</source>
         <translation>Speler niet bereikbaar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/InputPage.qml" line="239"/>
+        <location filename="../qml/pages/InputPage.qml" line="216"/>
         <source>The player could not load this</source>
         <translation>De speler kon dit niet laden</translation>
     </message>
     <message>
-        <location filename="../qml/pages/InputPage.qml" line="241"/>
+        <location filename="../qml/pages/InputPage.qml" line="218"/>
         <source>Swell will try again when it is back</source>
         <translation>Swell probeert het opnieuw zodra hij terug is</translation>
     </message>
@@ -384,52 +422,52 @@
 <context>
     <name>InputsPage</name>
     <message>
-        <location filename="../qml/pages/InputsPage.qml" line="67"/>
+        <location filename="../qml/pages/InputsPage.qml" line="64"/>
         <source>Inputs</source>
         <translation>Ingangen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/InputsPage.qml" line="81"/>
+        <location filename="../qml/pages/InputsPage.qml" line="78"/>
         <source>Press and hold an input for its other settings</source>
         <translation>Houd een ingang ingedrukt voor de overige instellingen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/InputsPage.qml" line="97"/>
+        <location filename="../qml/pages/InputsPage.qml" line="94"/>
         <source>Settings</source>
         <translation>Instellingen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/InputsPage.qml" line="129"/>
+        <location filename="../qml/pages/InputsPage.qml" line="126"/>
         <source>Bluetooth</source>
         <translation>Bluetooth</translation>
     </message>
     <message>
-        <location filename="../qml/pages/InputsPage.qml" line="155"/>
+        <location filename="../qml/pages/InputsPage.qml" line="132"/>
         <source>Mode</source>
         <translation>Modus</translation>
     </message>
     <message>
-        <location filename="../qml/pages/InputsPage.qml" line="71"/>
+        <location filename="../qml/pages/InputsPage.qml" line="68"/>
         <source>Visible inputs</source>
         <translation>Zichtbare ingangen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/InputsPage.qml" line="198"/>
+        <location filename="../qml/pages/InputsPage.qml" line="164"/>
         <source>No inputs</source>
         <translation>Geen ingangen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/InputsPage.qml" line="200"/>
+        <location filename="../qml/pages/InputsPage.qml" line="166"/>
         <source>The player could not load this</source>
         <translation>De speler kon dit niet laden</translation>
     </message>
     <message>
-        <location filename="../qml/pages/InputsPage.qml" line="199"/>
+        <location filename="../qml/pages/InputsPage.qml" line="165"/>
         <source>Player not reachable</source>
         <translation>Speler niet bereikbaar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/InputsPage.qml" line="202"/>
+        <location filename="../qml/pages/InputsPage.qml" line="168"/>
         <source>Swell will try again when it is back</source>
         <translation>Swell probeert het opnieuw zodra hij terug is</translation>
     </message>
@@ -562,88 +600,93 @@
 <context>
     <name>PlayerSettingsPage</name>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="61"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="62"/>
         <source>Settings</source>
         <translation>Instellingen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="50"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="51"/>
         <source>Model</source>
         <translation>Model</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="55"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="56"/>
         <source>Firmware version</source>
         <translation>Firmwareversie</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="67"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="68"/>
         <source>Inputs</source>
         <translation>Ingangen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="73"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="74"/>
         <source>Music library</source>
         <translation>Muziekbibliotheek</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="77"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="80"/>
+        <source>Audio</source>
+        <translation>Audio</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="84"/>
         <source>Firmware</source>
         <translation>Firmware</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="91"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="98"/>
         <source>Starting update</source>
         <translation>Update wordt gestart</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="93"/>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="104"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="100"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="111"/>
         <source>The player is updating. This takes a few minutes.</source>
         <translation>De speler wordt bijgewerkt. Dat duurt een paar minuten.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="95"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="102"/>
         <source>Restarting</source>
         <translation>Speler herstart</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="97"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="104"/>
         <source>Updated to %1</source>
         <translation>Bijgewerkt naar %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="99"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="106"/>
         <source>The update did not start. Restart Swell to try again.</source>
         <translation>De update is niet gestart. Herstart Swell om het opnieuw te proberen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="101"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="108"/>
         <source>The update did not finish. Restart Swell to try again.</source>
         <translation>De update is niet afgerond. Herstart Swell om het opnieuw te proberen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="107"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="114"/>
         <source>The update was not started.</source>
         <translation>De update is niet gestart.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="111"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="118"/>
         <source>Firmware %1 is available.</source>
         <translation>Firmware %1 is beschikbaar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="112"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="119"/>
         <source>A firmware update is available.</source>
         <translation>Er is een firmware-update beschikbaar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="115"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="122"/>
         <source>No update found.</source>
         <translation>Geen update gevonden.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="129"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="136"/>
         <source>Start update</source>
         <translation>Update starten</translation>
     </message>
@@ -933,6 +976,29 @@
         <location filename="../qml/pages/UpgradeDialog.qml" line="34"/>
         <source>The player restarts and cannot be used for a few minutes. The update cannot be stopped. Keep the player switched on.</source>
         <translation>De speler herstart en is een paar minuten niet te gebruiken. De update kan niet worden afgebroken. Laat de speler aan staan.</translation>
+    </message>
+</context>
+<context>
+    <name>VolumeLimitsDialog</name>
+    <message>
+        <location filename="../qml/pages/VolumeLimitsDialog.qml" line="34"/>
+        <source>Lowest volume</source>
+        <translation>Laagste volume</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/VolumeLimitsDialog.qml" line="44"/>
+        <source>Highest volume</source>
+        <translation>Hoogste volume</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/VolumeLimitsDialog.qml" line="59"/>
+        <source>The highest must be at least %1 above the lowest</source>
+        <translation>Het hoogste moet minstens %1 boven het laagste liggen</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/VolumeLimitsDialog.qml" line="68"/>
+        <source>The player keeps its volume between these limits. It becomes louder at once when the lowest is above the current volume. The same volume number can sound louder or softer than before.</source>
+        <translation>De speler houdt het volume tussen deze grenzen. Hij gaat meteen harder als het laagste boven het huidige volume ligt. Hetzelfde volumegetal kan harder of zachter klinken dan eerst.</translation>
     </message>
 </context>
 <context>

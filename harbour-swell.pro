@@ -40,6 +40,10 @@ DISTFILES += qml/harbour-swell.qml \
     qml/pages/InputsPage.qml \
     qml/pages/InputPage.qml \
     qml/pages/InputIconPage.qml \
+    qml/pages/AudioPage.qml \
+    qml/pages/VolumeLimitsDialog.qml \
+    qml/pages/SettingSlider.qml \
+    qml/pages/SettingComboBox.qml \
     rpm/harbour-swell.changes.run \
     rpm/harbour-swell.spec \
     translations/*.ts \

@@ -58,6 +58,9 @@ private slots:
     void captureSettingsMalformed();
     void sourceSettings();
     void sourceSettingsMalformed();
+    void audioSettings();
+    void settingPaths_data();
+    void settingPaths();
     void rootElement();
 };
 
@@ -164,7 +167,8 @@ void TstXml::sourceSettings()
         "\t\t</setting>\n"
         "\t\t<setting name=\"other\" class=\"text\" value=\"\"></setting>\n"
         "\t</menuGroup>\n</settings>";
-    const SourceSettings s = parseSourceSettings(xml, QStringLiteral("s8"));
+    const SettingsPage s = parseSettingsPage(xml, QStringLiteral("capture-s8"),
+                                             QStringLiteral("capture-s8-"));
     QVERIFY2(s.ok, qPrintable(s.error));
     QCOMPARE(s.items.size(), 5);
     QCOMPARE(s.items.at(0).key, QStringLiteral("name"));
@@ -180,7 +184,7 @@ void TstXml::sourceSettings()
     QVERIFY(s.items.at(3).available);
     QCOMPARE(s.items.at(3).explanation, QStringLiteral("Text"));
     QCOMPARE(s.items.at(3).helpUrl, QStringLiteral("https://example.com/"));
-    const SourceSetting latency = s.items.at(4);
+    const Setting latency = s.items.at(4);
     QVERIFY(latency.available && latency.hideUnavailable && latency.ranged);
     QCOMPARE(latency.minimum, 50);
     QCOMPARE(latency.maximum, 150);
@@ -191,21 +195,103 @@ void TstXml::sourceSettings()
 
 void TstXml::sourceSettingsMalformed()
 {
-    const QString id = QStringLiteral("s8");
-    QVERIFY(!parseSourceSettings("", id).ok);
-    QVERIFY(!parseSourceSettings("<settings><menuGroup id=\"capture-s8\"><setting>", id).ok);
+    const QString id = QStringLiteral("capture-s8");
+    QVERIFY(!parseSettingsPage("", id).ok);
+    QVERIFY(!parseSettingsPage("<settings><menuGroup id=\"capture-s8\"><setting>", id).ok);
     // Another page.
-    QVERIFY(!parseSourceSettings("<settings><menuGroup id=\"capture-s80\"/></settings>", id).ok);
+    QVERIFY(!parseSettingsPage("<settings><menuGroup id=\"capture-s80\"/></settings>", id).ok);
     // A range that cannot be used.
     for (const char *step : { "0", "-10", "", "0.5" }) {
-        const SourceSettings s = parseSourceSettings(
+        const SettingsPage s = parseSettingsPage(
             QByteArray("<settings><menuGroup id=\"capture-s8\">"
                        "<setting name=\"capture-s8-latency\" class=\"range\" value=\"50\">"
                        "<value min=\"50\" max=\"150\" step=\"") + step
-                + "\"/></setting></menuGroup></settings>", id);
+                + "\"/></setting></menuGroup></settings>", id, QStringLiteral("capture-s8-"));
         QVERIFY(s.ok);
         QVERIFY2(!s.items.at(0).ranged, step);
     }
+}
+
+void TstXml::audioSettings()
+{
+    // The reply's form as measured (spec 013), shortened.
+    const QByteArray xml =
+        "<settings pageId=\"audio\" schemaVersion=\"28\">\n"
+        "\t<menuGroup id=\"audio\" displayName=\"Audio\""
+        " url=\"http://192.0.2.1:11000/audiomodes\">\n"
+        "\t\t<setting id=\"subwoofer\" name=\"subwoofer\" displayName=\"Speakers\""
+        " class=\"list\" value=\"default\">\n"
+        "\t\t\t<value displayName=\"No Subwoofer\" name=\"default\"></value>\n"
+        "\t\t\t<value displayName=\"1 Subwoofer\" name=\"withsub\"></value>\n\t\t</setting>\n"
+        "\t\t<setting name=\"eq-crossover\" class=\"range\" value=\"80\" hideIfDisabled=\"true\""
+        " url=\"http://192.0.2.1:11000/alsa_setting\">\n"
+        "\t\t\t<value min=\"40\" max=\"200\" step=\"10\" units=\"Hz\"></value>\n"
+        "\t\t\t<dependsOn name=\"subwoofer\">\n\t\t\t\t<value>withsub</value>\n"
+        "\t\t\t\t<value>withsub2</value>\n\t\t\t</dependsOn>\n\t\t</setting>\n"
+        "\t\t<setting name=\"replayGainMode\" class=\"list\" value=\"smart\""
+        " description=\"Smart gain\"></setting>\n"
+        "\t\t<setting name=\"volumeLimits\" class=\"dual-range\" value=\"-80,0\">\n"
+        "\t\t\t<value min=\"-80\" max=\"12\" minRange=\"30\" units=\"dB\"></value>\n"
+        "\t\t</setting>\n"
+        "\t\t<setting name=\"balance\" url=\"/setting\" class=\"range\" value=\"0\">\n"
+        "\t\t\t<value min=\"-7\" max=\"7\"></value>\n\t\t</setting>\n"
+        "\t</menuGroup>\n</settings>";
+    const QString audio = QStringLiteral("audio");
+    const SettingsPage s = parseSettingsPage(xml, audio);
+    QVERIFY2(s.ok, qPrintable(s.error));
+    QCOMPARE(s.items.size(), 5);
+    QCOMPARE(s.items.at(0).choices.at(1).name, QStringLiteral("1 Subwoofer"));
+    QCOMPARE(s.items.at(0).path, QStringLiteral("/audiomodes"));   // of the group
+    const Setting crossover = s.items.at(1);
+    QVERIFY(!crossover.available && crossover.hideUnavailable);
+    QCOMPARE(crossover.path, QStringLiteral("/alsa_setting"));
+    QCOMPARE(crossover.step, 10);
+    QCOMPARE(s.items.at(2).description, QStringLiteral("Smart gain"));
+    const Setting limits = s.items.at(3);
+    QVERIFY(limits.ranged);
+    QCOMPARE(limits.value, QStringLiteral("-80,0"));
+    QCOMPARE(limits.minimum, -80);
+    QCOMPARE(limits.maximum, 12);
+    QCOMPARE(limits.minimumDistance, 30);
+    const Setting balance = s.items.at(4);
+    QVERIFY(balance.ranged);
+    QCOMPARE(balance.step, 1);
+    QCOMPARE(balance.unit, QString());
+
+    // Either value makes the crossover available.
+    for (const char *value : { "withsub", "withsub2" }) {
+        QByteArray with = xml;
+        with.replace("value=\"default\"", QByteArray("value=\"") + value + '"');
+        QVERIFY(parseSettingsPage(with, audio).items.at(1).available);
+    }
+}
+
+void TstXml::settingPaths_data()
+{
+    QTest::addColumn<QByteArray>("group");
+    QTest::addColumn<QByteArray>("setting");
+    QTest::addColumn<QString>("path");
+    QTest::newRow("a path") << QByteArray("/a") << QByteArray("/b") << "/b";
+    QTest::newRow("an address") << QByteArray("/a")
+                                << QByteArray("http://192.0.2.1:11000/b") << "/b";
+    // The next ones are invented.
+    QTest::newRow("another host") << QByteArray() << QByteArray("//example.com/b") << "/b";
+    QTest::newRow("the group's") << QByteArray("/a") << QByteArray() << "/a";
+    QTest::newRow("no path") << QByteArray("/a") << QByteArray("http://192.0.2.1") << "/a";
+    QTest::newRow("none") << QByteArray() << QByteArray() << QString();
+    QTest::newRow("relative") << QByteArray() << QByteArray("b") << QString();
+}
+
+void TstXml::settingPaths()
+{
+    QFETCH(QByteArray, group);
+    QFETCH(QByteArray, setting);
+    QFETCH(QString, path);
+    const SettingsPage s = parseSettingsPage("<settings><menuGroup id=\"p\" url=\"" + group
+                                             + "\"><setting name=\"x\" url=\"" + setting
+                                             + "\"/></menuGroup></settings>", QStringLiteral("p"));
+    QCOMPARE(s.items.size(), 1);
+    QCOMPARE(s.items.at(0).path, path);
 }
 
 void TstXml::rootElement()

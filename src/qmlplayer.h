@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // The player and player model as the QML pages see them: presets, inputs,
 // sources and shares as lists of maps, which JavaScript reads as arrays of
-// objects, and the settings of an input as a map of maps.
+// objects, and the settings of an input or the sound as a map of maps.
 // Qt 5.6 does not hand typed lists to JavaScript (spec 007).
 #ifndef SWELL_QMLPLAYER_H
 #define SWELL_QMLPLAYER_H
@@ -30,9 +30,12 @@ class QmlPlayer : public BluOS::Client
     Q_PROPERTY(QVariantList bluetoothModes READ qmlBluetoothModes NOTIFY qmlBluetoothModesChanged)
     // The settings of the input sourceSettingsId by key, each: label, value
     // (true or false for one that is on or off, a number for a range),
-    // explanation, available, hidden, choices (value, image), and for a range
-    // minimum, maximum, step, unit.
+    // explanation, available, hidden, choices (value, name, image), and for a
+    // range minimum, maximum, step, unit. One with two ends has lowest, highest
+    // and minimumDistance too, and is left out when they make no range.
     Q_PROPERTY(QVariantMap sourceSettings READ qmlSourceSettings NOTIFY qmlSourceSettingsChanged)
+    // The settings of the sound (spec 013), in the same form.
+    Q_PROPERTY(QVariantMap audioSettings READ qmlAudioSettings NOTIFY qmlAudioSettingsChanged)
 
 public:
     QmlPlayer(QNetworkAccessManager *nam, const QString &host, int port, QObject *parent);
@@ -44,9 +47,15 @@ public:
     QVariantList qmlSources() const { return m_qmlSources; }
     QVariantList qmlBluetoothModes() const { return m_qmlBluetoothModes; }
     QVariantMap qmlSourceSettings() const { return m_qmlSourceSettings; }
+    QVariantMap qmlAudioSettings() const { return m_qmlAudioSettings; }
 
     // setSourceSetting for a setting that is on or off.
     Q_INVOKABLE void switchSourceSetting(const QString &id, const QString &key, bool on);
+    // setAudioSetting for one that is on or off, for one with two ends, and for
+    // a button.
+    Q_INVOKABLE void switchAudioSetting(const QString &key, bool on);
+    Q_INVOKABLE void setAudioRange(const QString &key, int lowest, int highest);
+    Q_INVOKABLE void pressAudioButton(const QString &key);
 
 signals:
     // moc in Qt 5.6 needs a NOTIFY signal of this class (evidence.md).
@@ -56,6 +65,7 @@ signals:
     void qmlSourcesChanged();
     void qmlBluetoothModesChanged();
     void qmlSourceSettingsChanged();
+    void qmlAudioSettingsChanged();
 
 private:
     void updatePresets();
@@ -64,6 +74,8 @@ private:
     void updateSources();
     void updateBluetoothModes();
     void updateSourceSettings();
+    void updateAudioSettings();
+    QVariantMap settingsMap(const QList<BluOS::Setting> &settings) const;
 
     QVariantList m_qmlPresets;
     QVariantList m_qmlInputs;
@@ -71,6 +83,7 @@ private:
     QVariantList m_qmlSources;
     QVariantList m_qmlBluetoothModes;
     QVariantMap m_qmlSourceSettings;
+    QVariantMap m_qmlAudioSettings;
 };
 
 class QmlPlayerModel : public BluOS::PlayerModel
