@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
-// The audio settings (spec 013) against a FakePlayer that answers as the NAD
-// did in the measurements of 2027-01-01 (specs/013-audio/evidence.md); anything
-// else is marked invented.
+// The audio settings (spec 013), and those of the player itself (spec 014) that
+// go the same way, against a FakePlayer that answers as the NAD did in the
+// measurements of 2027-01-01 (evidence.md of both); anything else is marked
+// invented.
 #include <QtTest>
 #include <QNetworkAccessManager>
 
@@ -49,9 +50,18 @@ private slots:
     void nothingIsSentWhileOfflineOrStopped();
     void aStopEndsAChange_data();
     void aStopEndsAChange();
+    void thePlayersSettingIsSent_data();
+    void thePlayersSettingIsSent();
+    void aNameThePlayerRefuses();
+    void aPageReadRightAfterTheOther();
+    void thePagesDoNotMix();
+    void aStopEndsTheChangesOfBothPages();
 
 private:
     QByteArray page() const;
+    QByteArray playerPage() const;
+    QString playerValue(const QString &key) const;
+    void readPlayer();
     QString value(const QString &key) const;
     int sent(const QString &path) const { return m_player->requests(path).size(); }
     QList<QByteArray> posted() const;
@@ -69,6 +79,7 @@ static const QString SETTINGS = QStringLiteral("/Settings");
 static const QString SETTING = QStringLiteral("/setting");
 static const QString MODES = QStringLiteral("/audiomodes");
 static const QString ALSA = QStringLiteral("/alsa_setting");
+static const QString NAME = QStringLiteral("/Name");
 static const QString BASS = QStringLiteral("eq-bass");
 static const QString LIMITS = QStringLiteral("volumeLimits");
 
@@ -79,7 +90,10 @@ static QHash<QString, QString> defaults()
              { QStringLiteral("channelMode"), QStringLiteral("default") },
              { LIMITS, QStringLiteral("-80,0") },
              { QStringLiteral("eq-switch"), QStringLiteral("ON") },
-             { BASS, QStringLiteral("0") } };
+             { BASS, QStringLiteral("0") },
+             { QStringLiteral("nodename"), QStringLiteral("Den") },
+             { QStringLiteral("ledbrightness"), QStringLiteral("default") },
+             { QStringLiteral("lcd-volumedisplay"), QStringLiteral("OFF") } };
 }
 
 // As measured, without some of the settings. "broken" is invented.
@@ -117,6 +131,33 @@ QByteArray TstAudio::page() const
               "</menuGroup></settings>";
 }
 
+// As measured (spec 014), shortened.
+QByteArray TstAudio::playerPage() const
+{
+    const auto value = [this](const char *key) {
+        return m_values.value(QString::fromLatin1(key)).toHtmlEscaped().toUtf8();
+    };
+    return "<settings pageId=\"player\"><menuGroup id=\"player\">"
+           "<setting name=\"wifi\"><webview url=\"http://192.0.2.1:80/wificfg\"/></setting>"
+           "<setting name=\"nodename\" url=\"/Name\" class=\"text\" value=\"" + value("nodename")
+            + "\" pattern=\".{1,255}\" patternError=\"Maximum 255 characters.\"/>"
+              "<menuGroup id=\"capture\" url=\"/setting\"/>"
+              "<setting name=\"ledbrightness\" url=\"/setting\" class=\"list\" value=\""
+            + value("ledbrightness")
+            + "\"><value name=\"default\"/><value name=\"dim\"/><value name=\"off\"/></setting>"
+              "<setting name=\"lcd-volumedisplay\" url=\"/setting\" class=\"boolean\" value=\""
+            + value("lcd-volumedisplay") + "\"/></menuGroup></settings>";
+}
+
+QString TstAudio::playerValue(const QString &key) const
+{
+    for (const Setting &s : m_client->playerSettings()) {
+        if (s.key == key)
+            return s.value;
+    }
+    return QString();
+}
+
 QString TstAudio::value(const QString &key) const
 {
     for (const Setting &s : m_client->audioSettings()) {
@@ -140,6 +181,8 @@ void TstAudio::init()
     m_player->serve(QStringLiteral("/RadioBrowse"), "<radiotime service=\"Capture\"/>");
     m_player->setStatus("<status etag=\"e\"><state>stop</state><syncStat>s</syncStat></status>");
     m_player->handle(SETTINGS, [this](const QUrlQuery &query) {
+        if (query.queryItemValue(QStringLiteral("id")) == QLatin1String("player"))
+            return playerPage();
         if (query.queryItemValue(QStringLiteral("id")) != QLatin1String("audio"))
             return QByteArray("<settings><menuGroup id=\"capture\"/></settings>");
         const QByteArray xml = page();
@@ -161,6 +204,16 @@ void TstAudio::init()
             return qMakePair(200, QByteArray());
         });
     }
+    m_player->handlePost(NAME, [this](const QUrlQuery &, const QByteArray &body) {
+        const QByteArray name = QByteArray::fromPercentEncoding(body.mid(body.indexOf('=') + 1));
+        if (name.size() > 255) {   // bytes
+            return qMakePair(200, QByteArray("<error>Your player name may not exceed 255"
+                                             " characters in length.</error>"));
+        }
+        m_values[QStringLiteral("nodename")] = QString::fromUtf8(name);
+        return qMakePair(200, "<name>" + QString::fromUtf8(name).toHtmlEscaped().toUtf8()
+                                      + "</name>");
+    });
     m_client = new Client(m_nam, QStringLiteral("127.0.0.1"), m_player->port());
     m_client->setTiming(fastTiming());
     m_client->start();
@@ -697,6 +750,140 @@ void TstAudio::aStopEndsAChange()
     m_client->setAudioSetting(BASS, QStringLiteral("4"));
     QTRY_VERIFY(!m_client->audioBusy());
     QCOMPARE(value(BASS), QStringLiteral("4"));
+    QCOMPARE(failed.size(), 0);
+}
+
+void TstAudio::readPlayer()
+{
+    m_client->refreshPlayerSettings();
+    QTRY_COMPARE(m_client->playerState(), Client::SourcesRead);
+    QTest::qWait(350);   // as read()
+}
+
+void TstAudio::thePlayersSettingIsSent_data()
+{
+    QTest::addColumn<QString>("key");
+    QTest::addColumn<QString>("to");
+    QTest::addColumn<QString>("path");
+    QTest::addColumn<QByteArray>("form");
+    QTest::newRow("the indicator") << "ledbrightness" << "dim" << SETTING
+                                   << QByteArray("ledbrightness=dim");
+    QTest::newRow("the display") << "lcd-volumedisplay" << "ON" << SETTING
+                                 << QByteArray("lcd-volumedisplay=ON");
+    QTest::newRow("the name") << "nodename" << QString::fromUtf8("Café & <1> + 5% 🎵") << NAME
+                              << QByteArray("nodename=Caf%C3%A9%20%26%20%3C1%3E%20%2B%205%25%20"
+                                            "%F0%9F%8E%B5");
+}
+
+void TstAudio::thePlayersSettingIsSent()
+{
+    QFETCH(QString, key);
+    QFETCH(QString, to);
+    QFETCH(QString, path);
+    QFETCH(QByteArray, form);
+    QCOMPARE(m_client->playerState(), Client::SourcesUnread);
+    readPlayer();
+    QCOMPARE(m_player->requests(SETTINGS).value(0).target, QByteArray("/Settings?id=player"));
+    QSignalSpy failed(m_client, &Client::commandFailed);
+    m_client->setPlayerSetting(key, to);
+    QVERIFY(m_client->playerBusy());
+    QCOMPARE(m_client->playerPending().value(key), to);
+    QTRY_VERIFY(!m_client->playerBusy());
+    QCOMPARE(playerValue(key), to);
+    QCOMPARE(failed.size(), 0);
+    QCOMPARE(sent(SETTINGS), 2);
+    QCOMPARE(posted(), QList<QByteArray> { form });
+    QCOMPARE(sent(path), 1);
+}
+
+void TstAudio::aNameThePlayerRefuses()
+{
+    readPlayer();
+    QSignalSpy failed(m_client, &Client::commandFailed);
+    // 128 characters, which its pattern allows, but 256 bytes.
+    m_client->setPlayerSetting(QStringLiteral("nodename"), QString(128, QChar(0xe9)));
+    QTRY_VERIFY(!m_client->playerBusy());
+    QCOMPARE(failed.size(), 1);
+    QCOMPARE(failed.at(0).at(0).toString(), NAME);
+    QCOMPARE(sent(SETTINGS), 2);   // once: it is refused, not late
+    QCOMPARE(playerValue(QStringLiteral("nodename")), QStringLiteral("Den"));
+    QVERIFY(m_client->playerPending().isEmpty());
+}
+
+void TstAudio::aPageReadRightAfterTheOther()
+{
+    // They share the limit of one a second; the second one waits for it.
+    m_client->refreshAudio();
+    m_client->refreshPlayerSettings();
+    QTRY_COMPARE(m_client->audioState(), Client::SourcesRead);
+    QCOMPARE(sent(SETTINGS), 1);
+    QTRY_COMPARE(m_client->playerState(), Client::SourcesRead);
+    QCOMPARE(sent(SETTINGS), 2);
+    QCOMPARE(m_player->requests(SETTINGS).value(1).target, QByteArray("/Settings?id=player"));
+}
+
+void TstAudio::thePagesDoNotMix()
+{
+    const QString led = QStringLiteral("ledbrightness");
+    read();
+    readPlayer();
+    QCOMPARE(m_client->audioSettings().size(), 8);
+    QSignalSpy audioChanged(m_client, &Client::audioSettingsChanged);
+    QSignalSpy audioBusy(m_client, &Client::audioBusyChanged);
+    QSignalSpy playerChanged(m_client, &Client::playerSettingsChanged);
+    QSignalSpy playerBusy(m_client, &Client::playerBusyChanged);
+    QSignalSpy failed(m_client, &Client::commandFailed);
+
+    // A setting of the other page is not one of this page.
+    m_client->setPlayerSetting(BASS, QStringLiteral("3"));
+    QCOMPARE(failed.size(), 1);
+    QCOMPARE(playerChanged.size(), 1);
+
+    m_client->setPlayerSetting(led, QStringLiteral("dim"));
+    QTRY_VERIFY(!m_client->playerBusy());
+    QCOMPARE(playerBusy.size(), 2);
+    QCOMPARE(audioChanged.size() + audioBusy.size(), 0);
+    playerChanged.clear();
+    playerBusy.clear();
+    m_client->setAudioSetting(BASS, QStringLiteral("3"));
+    QTRY_VERIFY(!m_client->audioBusy());
+    QCOMPARE(audioBusy.size(), 2);
+    QCOMPARE(playerChanged.size() + playerBusy.size(), 0);
+
+    // At the same time: neither waits for the other, nor shows its value.
+    m_player->delay(SETTING, 100);
+    m_client->setAudioSetting(BASS, QStringLiteral("4"));
+    m_client->setPlayerSetting(led, QStringLiteral("off"));
+    QCOMPARE(m_client->audioPending().keys(), QList<QString> { BASS });
+    QCOMPARE(m_client->playerPending().keys(), QList<QString> { led });
+    QTRY_COMPARE(sent(SETTING), 4);
+    QVERIFY(m_client->audioBusy() && m_client->playerBusy());
+    QTRY_VERIFY(!m_client->audioBusy() && !m_client->playerBusy());
+    QCOMPARE(value(BASS), QStringLiteral("4"));
+    QCOMPARE(playerValue(led), QStringLiteral("off"));
+    QCOMPARE(failed.size(), 1);
+}
+
+void TstAudio::aStopEndsTheChangesOfBothPages()
+{
+    read();
+    readPlayer();
+    m_player->delay(SETTINGS, 300);
+    m_client->setAudioSetting(BASS, QStringLiteral("3"));
+    m_client->setPlayerSetting(QStringLiteral("ledbrightness"), QStringLiteral("dim"));
+    m_client->setPlayerSetting(QStringLiteral("lcd-volumedisplay"), QStringLiteral("ON"));
+    QTRY_COMPARE(sent(SETTINGS), 4);   // both read their result
+    QSignalSpy audioChanged(m_client, &Client::audioSettingsChanged);
+    QSignalSpy playerChanged(m_client, &Client::playerSettingsChanged);
+    QSignalSpy failed(m_client, &Client::commandFailed);
+    m_client->stop();
+    QVERIFY(!m_client->audioBusy() && !m_client->playerBusy());
+    QVERIFY(m_client->audioPending().isEmpty() && m_client->playerPending().isEmpty());
+    QCOMPARE(audioChanged.size(), 1);
+    QCOMPARE(playerChanged.size(), 1);
+    QTest::qWait(400);
+    QCOMPARE(sent(SETTINGS), 4);
+    QCOMPARE(sent(SETTING), 2);
     QCOMPARE(failed.size(), 0);
 }
 

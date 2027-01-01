@@ -15,6 +15,8 @@ A Sailfish OS controller for BluOS players.
   set how Bluetooth behaves
 - Change the player's audio settings: tone, balance, output mode, replay gain,
   volume limits and subwoofers
+- Rename a player, and set its indicator brightness and how its display shows the
+  volume
 - Add and remove the network shares of the music library, and reindex it
 - Group players, with group volume and each player's own volume
 - Control playback from the cover and the lock screen

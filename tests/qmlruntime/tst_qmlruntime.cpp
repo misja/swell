@@ -47,11 +47,18 @@ private slots:
     void audioPageResets();
     void audioPageShowsTheReset();
     void aButtonWithAValueIsNotPressed();
+    void aPlayerLetGoDuringAChange_data();
     void aPlayerLetGoDuringAChange();
     void audioPageOffline();
     void choiceThatIsNotListed();
     void audioPageOfAnotherPlayer();
     void audioPageOpenedDuringAChange();
+    void playerPageSets();
+    void playerPageRenames();
+    void playerPageShowsWhatThereIs();
+    void playerPageOffline();
+    void playerPageOfAnotherPlayer();
+    void playerPageOpenedDuringAChange();
     void inputIconPagePicks();
     void inputsPageSwitches();
     void pagesOfASecondary_data();
@@ -446,6 +453,23 @@ static QByteArray audioSettings(const QHash<QByteArray, QByteArray> &values)
               " url=\"/alsa_setting\"/></menuGroup></settings>";
 }
 
+// The player's own page as the player describes it (spec 014), shortened.
+static QByteArray playerSettings(const QHash<QByteArray, QByteArray> &values)
+{
+    return "<settings><menuGroup id=\"player\">"
+           "<setting name=\"wifi\" displayName=\"WiFi\"><webview url=\"/wificfg\"/></setting>"
+           "<setting name=\"nodename\" displayName=\"Room name\" url=\"/Name\" class=\"text\""
+           " value=\"" + values.value("nodename", "Den") + "\" pattern=\".{1,255}\""
+           " patternError=\"Maximum 255 characters.\"/><menuGroup id=\"capture\"/>"
+           "<setting name=\"ledbrightness\" displayName=\"Indicator\" url=\"/setting\""
+           " class=\"list\" value=\"" + values.value("ledbrightness", "default") + "\">"
+           "<value name=\"default\" displayName=\"Normal\"/>"
+           "<value name=\"dim\" displayName=\"Dim\"/></setting>"
+           "<setting name=\"lcd-volumedisplay\" displayName=\"Percent\" url=\"/setting\""
+           " class=\"boolean\" explanation=\"Text\" value=\""
+            + values.value("lcd-volumedisplay", "OFF") + "\"/></menuGroup></settings>";
+}
+
 // A page opened on a player, with a page stack that keeps what is pushed
 // instead of showing it.
 class InputPageCase
@@ -461,6 +485,8 @@ public:
         player.handle(QStringLiteral("/Settings"), [this](const QUrlQuery &query) {
             if (query.queryItemValue(QStringLiteral("id")) == QLatin1String("audio"))
                 return audioPage.isEmpty() ? audioSettings(audio) : audioPage;
+            if (query.queryItemValue(QStringLiteral("id")) == QLatin1String("player"))
+                return playerPage.isEmpty() ? playerSettings(own) : playerPage;
             if (query.queryItemValue(QStringLiteral("id")) == QLatin1String("capture-x"))
                 return inputSettings(lowLatency, latency);
             return QByteArray("<settings><menuGroup id=\"capture\"><menuGroup id=\"capture-x\""
@@ -468,6 +494,9 @@ public:
         });
         player.handlePost(QStringLiteral("/setting"), [](const QUrlQuery &, const QByteArray &) {
             return qMakePair(200, QByteArray());
+        });
+        player.handlePost(QStringLiteral("/Name"), [](const QUrlQuery &, const QByteArray &) {
+            return qMakePair(200, QByteArray("<name>x</name>"));
         });
         player.handlePost(QStringLiteral("/audiomodes"), [](const QUrlQuery &, const QByteArray &) {
             return qMakePair(200, QByteArray());
@@ -537,6 +566,8 @@ public:
     int latency = 60;
     QHash<QByteArray, QByteArray> audio;   // the values that are not the first ones
     QByteArray audioPage;                  // instead of the page with these
+    QHash<QByteArray, QByteArray> own;     // the same two for the player's own page
+    QByteArray playerPage;
     Swell::QmlPlayer client;
     QQmlPropertyMap players;
     QQmlContext context;
@@ -757,6 +788,7 @@ void TstQmlRuntime::pagesOfASecondary_data()
     QTest::newRow("inputs") << QByteArray("InputsPage.qml");
     QTest::newRow("an input") << QByteArray("InputPage.qml");
     QTest::newRow("audio") << QByteArray("AudioPage.qml");
+    QTest::newRow("the player") << QByteArray("PlayerPage.qml");
 }
 
 void TstQmlRuntime::pagesOfASecondary()
@@ -796,7 +828,9 @@ void TstQmlRuntime::settingsPageLeadsToTheOthers()
     QVERIFY(c.page->property("_hasSettings").toBool());
     const QHash<QString, const char *> pages { { QStringLiteral("Inputs"), "_hasInputs" },
                                                { QStringLiteral("Music library"), "_hasLibrary" },
-                                               { QStringLiteral("Audio"), "_isCurrent" } };
+                                               { QStringLiteral("Audio"), "_isCurrent" },
+                                               { QStringLiteral("Name and display"),
+                                                 "_isCurrent" } };
     QList<QQuickItem *> rows;
     for (const QString &text : pages.keys()) {
         QQuickItem *row = findItem(page, "text", text);
@@ -1132,24 +1166,40 @@ void TstQmlRuntime::aButtonWithAValueIsNotPressed()
     QTRY_VERIFY(c.page->property("_canChange").toBool());
 }
 
+void TstQmlRuntime::aPlayerLetGoDuringAChange_data()
+{
+    QTest::addColumn<bool>("audio");
+    QTest::newRow("audio") << true;
+    QTest::newRow("the player itself") << false;
+}
+
 void TstQmlRuntime::aPlayerLetGoDuringAChange()
 {
+    QFETCH(bool, audio);
     // The sanitizer is what shows a slot called in a QmlPlayer half gone.
     FakePlayer fake;
     QVERIFY(fake.listen());
     fake.serve(QStringLiteral("/SyncStatus"), "<SyncStatus etag=\"s\" name=\"Den\"/>");
     fake.setStatus("<status etag=\"e\"><state>stop</state></status>");
-    fake.serve(QStringLiteral("/Settings"), audioSettings({}));
+    fake.serve(QStringLiteral("/Settings"), audio ? audioSettings({}) : playerSettings({}));
     QNetworkAccessManager nam;
     QScopedPointer<Swell::QmlPlayer> player(new Swell::QmlPlayer(
             &nam, QStringLiteral("127.0.0.1"), fake.port(), nullptr));
     player->start();
     QTRY_VERIFY(player->online());
-    player->refreshAudio();
-    QTRY_COMPARE(player->audioState(), Client::SourcesRead);
-    player->setAudioSetting(QStringLiteral("eq-bass"), QStringLiteral("3"));
-    player->setAudioSetting(QStringLiteral("balance"), QStringLiteral("3"));
-    QVERIFY(player->audioBusy());
+    if (audio) {
+        player->refreshAudio();
+        QTRY_COMPARE(player->audioState(), Client::SourcesRead);
+        player->setAudioSetting(QStringLiteral("eq-bass"), QStringLiteral("3"));
+        player->setAudioSetting(QStringLiteral("balance"), QStringLiteral("3"));
+        QVERIFY(player->audioBusy());
+    } else {
+        player->refreshPlayerSettings();
+        QTRY_COMPARE(player->playerState(), Client::SourcesRead);
+        player->setPlayerSetting(QStringLiteral("ledbrightness"), QStringLiteral("dim"));
+        player->switchPlayerSetting(QStringLiteral("lcd-volumedisplay"), true);
+        QVERIFY(player->playerBusy());
+    }
     player.reset();
     QTest::qWait(50);
     QCOMPARE(fake.requests(QStringLiteral("/setting")).size(), 0);
@@ -1223,6 +1273,214 @@ void TstQmlRuntime::audioPageOpenedDuringAChange()
     const QString settings = QStringLiteral("/Settings");
     const int reads = c.player.requests(settings).size();
     QTRY_VERIFY(!c.client.audioBusy());
+    QTRY_COMPARE(c.player.requests(settings).size(), reads + 2);   // the result, and the page
+}
+
+void TstQmlRuntime::playerPageSets()
+{
+    InputPageCase c(m_engine, "PlayerPage.qml");
+    QVERIFY2(c.page, qPrintable(c.error));
+    QTRY_VERIFY(c.client.online());
+    c.show(true);
+    QTRY_VERIFY(c.page->property("_canChange").toBool());
+    QQuickItem *page = qobject_cast<QQuickItem *>(c.page.data());
+    QQuickItem *percent = findItem(page, "text", QStringLiteral("Percent"));
+    QQuickItem *indicator = findItem(page, "label", QStringLiteral("Indicator"));
+    QQuickItem *name = findItem(page, "label", QStringLiteral("Room name"));
+    QVERIFY(percent && indicator && name);
+    QVERIFY(!findItem(page, "text", QStringLiteral("WiFi")));
+    QCOMPARE(percent->property("description").toString(), QStringLiteral("Text"));
+    QVERIFY(!percent->property("checked").toBool());
+    QCOMPARE(indicator->property("value").toString(), QStringLiteral("Normal"));
+    QCOMPARE(name->property("value").toString(), QStringLiteral("Den"));
+
+    // Both show the choice before the player has it, and stay usable.
+    QSignalSpy failed(&c.client, &Client::commandFailed);
+    c.player.delay(QStringLiteral("/setting"), 100);
+    QVERIFY(tap(percent));
+    QVERIFY(percent->property("checked").toBool());
+    QVERIFY(percent->property("enabled").toBool());
+    QVERIFY(QMetaObject::invokeMethod(indicator, "picked",
+                                      Q_ARG(QString, QStringLiteral("dim"))));
+    QCOMPARE(indicator->property("value").toString(), QStringLiteral("Dim"));
+    QVERIFY(c.client.playerBusy());
+    c.own = { { "lcd-volumedisplay", "ON" }, { "ledbrightness", "dim" } };
+    QTRY_VERIFY(!c.client.playerBusy());
+    QCOMPARE(c.posts().value(0), QByteArray("lcd-volumedisplay=ON"));
+    QVERIFY(percent->property("checked").toBool());
+    QCOMPARE(indicator->property("value").toString(), QStringLiteral("Dim"));
+    QCOMPARE(failed.size(), 0);
+
+    // One the player does not carry out (invented): back to what it has.
+    QVERIFY(tap(percent));
+    QVERIFY(!percent->property("checked").toBool());
+    QTRY_COMPARE(failed.size(), 1);
+    QVERIFY(percent->property("checked").toBool());
+}
+
+void TstQmlRuntime::playerPageRenames()
+{
+    InputPageCase c(m_engine, "PlayerPage.qml");
+    QVERIFY2(c.page, qPrintable(c.error));
+    QTRY_VERIFY(c.client.online());
+    c.show(true);
+    QTRY_VERIFY(c.page->property("_canChange").toBool());
+    QQuickItem *name = findItem(qobject_cast<QQuickItem *>(c.page.data()), "label",
+                                QStringLiteral("Room name"));
+    QVERIFY(name);
+    QVERIFY(tap(name));
+    QScopedPointer<QObject> dialog(c.stack->property("top").value<QObject *>());
+    QVERIFY(dialog);
+    QQuickItem *field = findItem(qobject_cast<QQuickItem *>(dialog.data()), "placeholderText",
+                                 QVariant());
+    QVERIFY(field);
+    QCOMPARE(field->property("text").toString(), QStringLiteral("Den"));
+    QVERIFY(!dialog->property("canAccept").toBool());   // unchanged
+    // Empty cannot be accepted either, without the text about 255 characters.
+    field->setProperty("text", QStringLiteral("  "));
+    QVERIFY(!dialog->property("canAccept").toBool());
+    QCOMPARE(field->property("description").toString(), QString());
+    // What the player allows is its own pattern, for all of the name.
+    field->setProperty("text", QString(256, QLatin1Char('x')));
+    QVERIFY(!dialog->property("canAccept").toBool());
+    QCOMPARE(field->property("description").toString(), QStringLiteral("Maximum 255 characters."));
+    field->setProperty("text", QString(255, QLatin1Char('x')));
+    QVERIFY(dialog->property("canAccept").toBool());
+    field->setProperty("text", QString::fromUtf8(" Café & 1 "));
+    QVERIFY(dialog->property("canAccept").toBool());
+    QCOMPARE(field->property("description").toString(), QString());
+
+    c.own = { { "nodename", "Caf\xc3\xa9 &amp; 1" } };
+    QVERIFY(QMetaObject::invokeMethod(dialog.data(), "accepted"));
+    QCOMPARE(name->property("value").toString(), QString::fromUtf8("Café & 1"));
+    QTRY_VERIFY(!c.client.playerBusy());
+    QCOMPARE(c.posts("/Name"), QList<QByteArray> { "nodename=Caf%C3%A9%20%26%201" });
+    QCOMPARE(name->property("value").toString(), QString::fromUtf8("Café & 1"));
+
+    // The title follows by the status request, as measured.
+    QQuickItem *header = findItem(qobject_cast<QQuickItem *>(c.page.data()), "description",
+                                  QStringLiteral("Name and display"));
+    QVERIFY(header);
+    QCOMPARE(header->property("title").toString(), QStringLiteral("Den"));
+    c.player.serve(QStringLiteral("/SyncStatus"),
+                   "<SyncStatus etag=\"t\" syncStat=\"t\" name=\"Caf\xc3\xa9 &amp; 1\"/>");
+    c.player.setStatus("<status etag=\"f\"><state>stop</state><syncStat>t</syncStat></status>");
+    QTRY_COMPARE(header->property("title").toString(), QString::fromUtf8("Café & 1"));
+}
+
+void TstQmlRuntime::playerPageShowsWhatThereIs()
+{
+    // Invented: players without some of them.
+    InputPageCase c(m_engine, "PlayerPage.qml");
+    QVERIFY2(c.page, qPrintable(c.error));
+    c.playerPage = "<settings><menuGroup id=\"player\"><setting name=\"wifi\"/>"
+                   "<setting name=\"nodename\" displayName=\"Room name\" url=\"/Name\""
+                   " class=\"text\" value=\"Den\"/></menuGroup></settings>";
+    QTRY_VERIFY(c.client.online());
+    c.show(true);
+    QTRY_VERIFY(c.page->property("_read").toBool());
+    QQuickItem *page = qobject_cast<QQuickItem *>(c.page.data());
+    QVERIFY(findItem(page, "label", QStringLiteral("Room name")));
+    QVERIFY(!findItem(page, "label", QStringLiteral("Indicator")));
+    QVERIFY(!findItem(page, "text", QStringLiteral("Percent")));
+    QVERIFY(!c.page->property("_empty").toBool());
+    // Without a pattern any name will do.
+    QScopedPointer<QObject> dialog(c.push("_rename"));
+    QQuickItem *field = findItem(qobject_cast<QQuickItem *>(dialog.data()), "placeholderText",
+                                 QVariant());
+    QVERIFY(field);
+    field->setProperty("text", QString(300, QLatin1Char('x')));
+    QVERIFY(dialog->property("canAccept").toBool());
+    dialog->setProperty("pattern", QStringLiteral("("));   // nor with one that is none
+    QVERIFY(dialog->property("canAccept").toBool());
+    dialog->setProperty("pattern", QStringLiteral("y+"));
+    QVERIFY(!dialog->property("canAccept").toBool());
+
+    c.playerPage = "<settings><menuGroup id=\"player\"><setting name=\"wifi\"/></menuGroup>"
+                   "</settings>";
+    c.show(false);
+    c.show(true);
+    QQuickItem *text = findItem(page, "hintText", QVariant());
+    QVERIFY(text);
+    QTRY_COMPARE(text->property("text").toString(), QStringLiteral("No player settings"));
+    QTRY_VERIFY(text->property("enabled").toBool());
+}
+
+void TstQmlRuntime::playerPageOffline()
+{
+    InputPageCase c(m_engine, "PlayerPage.qml");
+    QVERIFY2(c.page, qPrintable(c.error));
+    QQuickItem *text = findItem(qobject_cast<QQuickItem *>(c.page.data()), "hintText", QVariant());
+    QVERIFY(text);
+    QVERIFY(text->property("enabled").toBool());
+    QCOMPARE(text->property("text").toString(), QStringLiteral("Player not reachable"));
+
+    c.player.failWith(QStringLiteral("/Settings"), 404);   // invented
+    QTRY_VERIFY(c.client.online());
+    c.show(true);
+    QTRY_COMPARE(text->property("text").toString(),
+                 QStringLiteral("The player could not load this"));
+    QTRY_VERIFY(text->property("enabled").toBool());
+
+    // Opened again it is read; without the player the values stay, disabled.
+    c.player.stopFailing(QStringLiteral("/Settings"));
+    c.show(false);
+    c.show(true);
+    QTRY_VERIFY(c.page->property("_canChange").toBool());
+    QVERIFY(!text->property("enabled").toBool());
+    QScopedPointer<QObject> dialog(c.push("_rename"));
+    c.player.close();
+    QTRY_VERIFY(!c.client.online());
+    QVERIFY(c.page->property("_read").toBool());
+    QVERIFY(!c.page->property("_canChange").toBool());
+
+    // A name accepted by then is refused, and told.
+    QSignalSpy failed(&c.client, &Client::commandFailed);
+    QQuickItem *field = findItem(qobject_cast<QQuickItem *>(dialog.data()), "placeholderText",
+                                 QVariant());
+    QVERIFY(field);
+    field->setProperty("text", QStringLiteral("Attic"));
+    QVERIFY(QMetaObject::invokeMethod(dialog.data(), "accepted"));
+    QCOMPARE(failed.size(), 1);
+    QCOMPARE(c.posts("/Name").size(), 0);
+}
+
+void TstQmlRuntime::playerPageOfAnotherPlayer()
+{
+    InputPageCase c(m_engine, "PlayerPage.qml");
+    QVERIFY2(c.page, qPrintable(c.error));
+    QTRY_VERIFY(c.client.online());
+    c.show(true);
+    QTRY_VERIFY(c.page->property("_canChange").toBool());
+    c.show(false);
+    QScopedPointer<QObject> dialog(c.push("_rename"));
+    QQuickItem *field = findItem(qobject_cast<QQuickItem *>(dialog.data()), "placeholderText",
+                                 QVariant());
+    QVERIFY(field);
+    field->setProperty("text", QStringLiteral("Attic"));
+    c.players.insert(QStringLiteral("current"), QVariant::fromValue<QObject *>(nullptr));
+    QVERIFY(QMetaObject::invokeMethod(dialog.data(), "accepted"));
+    QTest::qWait(200);
+    QCOMPARE(c.posts("/Name").size(), 0);
+    c.show(true);
+    QCOMPARE(c.stack->property("pops").toInt(), 1);
+}
+
+void TstQmlRuntime::playerPageOpenedDuringAChange()
+{
+    InputPageCase c(m_engine, "PlayerPage.qml");
+    QVERIFY2(c.page, qPrintable(c.error));
+    QTRY_VERIFY(c.client.online());
+    c.show(true);
+    QTRY_VERIFY(c.page->property("_canChange").toBool());
+    c.player.delay(QStringLiteral("/setting"), 300);
+    c.own["ledbrightness"] = "dim";
+    c.client.setPlayerSetting(QStringLiteral("ledbrightness"), QStringLiteral("dim"));
+    c.show(false);
+    c.show(true);
+    const QString settings = QStringLiteral("/Settings");
+    const int reads = c.player.requests(settings).size();
+    QTRY_VERIFY(!c.client.playerBusy());
     QTRY_COMPARE(c.player.requests(settings).size(), reads + 2);   // the result, and the page
 }
 

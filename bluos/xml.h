@@ -280,6 +280,10 @@ struct Setting {
     QString description;
     QString explanation;
     QString helpUrl;
+    // For a text: the regular expression all of it has to match, as in an HTML
+    // form, and what the player says of one that does not.
+    QString pattern;
+    QString patternError;
     QList<SettingChoice> choices;
     bool ranged = false;    // the next five hold
     int minimum = 0;
@@ -296,7 +300,8 @@ struct Setting {
     {
         return key == o.key && label == o.label && type == o.type && value == o.value
                 && path == o.path && description == o.description
-                && explanation == o.explanation && helpUrl == o.helpUrl && choices == o.choices
+                && explanation == o.explanation && helpUrl == o.helpUrl && pattern == o.pattern
+                && patternError == o.patternError && choices == o.choices
                 && ranged == o.ranged && minimum == o.minimum && maximum == o.maximum
                 && step == o.step && minimumDistance == o.minimumDistance && unit == o.unit
                 && available == o.available && hideUnavailable == o.hideUnavailable;

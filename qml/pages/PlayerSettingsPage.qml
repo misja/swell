@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
-// The current player's settings, from Home's pull-down menu: the way to its
-// inputs (spec 012), music library (spec 011) and audio settings (spec 013),
-// and firmware (spec 006): whether the player offers an update, starting it, and
-// how it goes.
+// The current player's settings, from Home's pull-down menu: the way to its name
+// and display (spec 014), inputs (spec 012), music library (spec 011) and audio
+// settings (spec 013), and firmware (spec 006): whether the player offers an
+// update, starting it, and how it goes.
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import Swell 1.0
@@ -61,6 +61,12 @@ Page {
             SectionHeader {
                 text: qsTr("Settings")
                 visible: page._hasSettings
+            }
+            SettingsRow {
+                visible: page._hasSettings
+                icon: "image://theme/icon-m-display"
+                text: qsTr("Name and display")
+                onClicked: pageStack.push(Qt.resolvedUrl("PlayerPage.qml"), { player: _player })
             }
             SettingsRow {
                 visible: page._hasSettings

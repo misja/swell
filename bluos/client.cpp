@@ -65,9 +65,11 @@ Client::Client(QNetworkAccessManager *nam, const QString &host, int port, QObjec
     m_sourceSettingsTimer.setSingleShot(true);
     m_sourceSettingsTimer.setTimerType(Qt::PreciseTimer);
     connect(&m_sourceSettingsTimer, &QTimer::timeout, this, &Client::readSourceSettings);
-    m_audioTimer.setSingleShot(true);
-    m_audioTimer.setTimerType(Qt::PreciseTimer);
-    connect(&m_audioTimer, &QTimer::timeout, this, &Client::readAudio);
+    for (EditedPage *page : { &m_audio, &m_playerPage }) {
+        page->timer.setSingleShot(true);
+        page->timer.setTimerType(Qt::PreciseTimer);
+        connect(&page->timer, &QTimer::timeout, this, [this, page]() { readPage(*page); });
+    }
     m_positionTimer.setInterval(1000);
     connect(&m_positionTimer, &QTimer::timeout, this, &Client::positionChanged);
     connect(&m_upgradeTimer, &QTimer::timeout, this, &Client::checkUpgrade);
@@ -197,15 +199,17 @@ void Client::stop()
         m_sourceChange = SourceChange();
         setSourcesBusy(false);
     }
-    cancelRead(m_audioTimer, m_audioReply);
-    const bool audioDropped = m_audioChange.reading || !m_audioWaiting.isEmpty();
-    m_audioWaiting.clear();
-    if (m_audioChange.reading) {
-        m_audioChange = AudioChange();
-        setAudioBusy(false);
+    for (EditedPage *page : { &m_audio, &m_playerPage }) {
+        cancelRead(page->timer, page->reply);
+        const bool dropped = page->change.reading || !page->waiting.isEmpty();
+        page->waiting.clear();
+        if (page->change.reading) {
+            page->change = SettingChange();
+            setBusy(*page, false);
+        }
+        if (dropped)
+            emit (this->*page->changed)();   // what is pending has changed
     }
-    if (audioDropped)
-        emit audioSettingsChanged();   // audioPending is another
     m_pendingAdds.clear();
     for (Gate &gate : m_gates) {
         if (gate.timer)
@@ -953,72 +957,74 @@ void Client::setSourcesBusy(bool busy)
     emit sourcesBusyChanged();
 }
 
-void Client::refreshAudio()
+void Client::refresh(EditedPage &page)
 {
-    if (!m_running || !online() || m_audioBusy)
+    if (!m_running || !online() || page.busy)
         return;
-    if (m_audioState == SourcesFailed) {
-        m_audioState = SourcesUnread;
-        emit audioSettingsChanged();
+    if (page.state == SourcesFailed) {
+        page.state = SourcesUnread;
+        emit (this->*page.changed)();
     }
-    if (m_running && !m_audioReply && !m_audioTimer.isActive())
-        readAudio();
+    if (m_running && !page.reply && !page.timer.isActive())
+        readPage(page);
 }
 
-void Client::readAudio()
+void Client::readPage(EditedPage &page)
 {
     const QString path = QStringLiteral("/Settings");
     const int wait = msUntilAllowed(path);
     if (wait > 0) {
-        m_audioTimer.start(wait);
+        page.timer.start(wait);
         return;
     }
-    readAudioNow();
+    readPageNow(page);
 }
 
-void Client::readAudioNow()
+void Client::readPageNow(EditedPage &page)
 {
-    QNetworkReply *reply = get(QStringLiteral("/Settings"), QStringLiteral("id=audio"),
+    QNetworkReply *reply = get(QStringLiteral("/Settings"), QStringLiteral("id=") + page.id,
                                m_timing.commandTimeoutMs);
-    m_audioReply = reply;
-    connect(reply, &QNetworkReply::finished, this, [this, reply]() { onAudioReply(reply); });
+    page.reply = reply;
+    connect(reply, &QNetworkReply::finished, this, [this, &page, reply]() {
+        onPageReply(page, reply);
+    });
 }
 
-void Client::onAudioReply(QNetworkReply *reply)
+void Client::onPageReply(EditedPage &page, QNetworkReply *reply)
 {
     reply->deleteLater();
-    if (reply != m_audioReply)
+    if (reply != page.reply)
         return;   // cancelled
-    m_audioReply = nullptr;
-    SettingsPage page;
+    page.reply = nullptr;
+    SettingsPage read;
     if (reply->error() == QNetworkReply::NoError)
-        page = parseSettingsPage(reply->readAll(), QStringLiteral("audio"));
-    if (page.ok && (m_audioState != SourcesRead || page.items != m_audioSettings)) {
-        m_audioSettings = page.items;
-        m_audioState = SourcesRead;
-        emit audioSettingsChanged();
-    } else if (!page.ok && m_audioState == SourcesUnread) {
-        m_audioState = SourcesFailed;
-        emit audioSettingsChanged();
+        read = parseSettingsPage(reply->readAll(), page.id);
+    if (read.ok && (page.state != SourcesRead || read.items != page.items)) {
+        page.items = read.items;
+        page.state = SourcesRead;
+        emit (this->*page.changed)();
+    } else if (!read.ok && page.state == SourcesUnread) {
+        page.state = SourcesFailed;
+        emit (this->*page.changed)();
     }
-    if (m_audioChange.reading)
-        finishAudioChange(page.ok);
+    if (page.change.reading)
+        finishChange(page, read.ok);
 }
 
-QHash<QString, QString> Client::audioPending() const
+QHash<QString, QString> Client::pendingOf(const EditedPage &page)
 {
     QHash<QString, QString> pending;
-    if (!m_audioChange.key.isEmpty())
-        pending.insert(m_audioChange.key, m_audioChange.value);
-    for (const AudioChange &change : m_audioWaiting)
+    if (!page.change.key.isEmpty())
+        pending.insert(page.change.key, page.change.value);
+    for (const SettingChange &change : page.waiting)
         pending.insert(change.key, change.value);
     return pending;
 }
 
-void Client::setAudioSetting(const QString &key, const QString &value)
+void Client::setSetting(EditedPage &page, const QString &key, const QString &value)
 {
-    const auto setting = findSetting(m_audioSettings, key);
-    const bool known = setting != m_audioSettings.cend();
+    const auto setting = findSetting(page.items, key);
+    const bool known = setting != page.items.cend();
     QString refusal;
     if (!m_running || !online())
         refusal = QStringLiteral("offline");   // a stopped client keeps its last availability
@@ -1026,83 +1032,85 @@ void Client::setAudioSetting(const QString &key, const QString &value)
         refusal = QStringLiteral("unknown setting or value");
     if (!refusal.isEmpty()) {
         const QString path = known ? setting->path : QString();
-        emit audioSettingsChanged();   // for a control that already has the value
+        emit (this->*page.changed)();   // for a control that already has the value
         emit commandFailed(path, refusal);
         return;
     }
-    if (value == audioPending().value(key, setting->value))
+    if (value == pendingOf(page).value(key, setting->value))
         return;
     // The last value of a setting counts, also when that is the one under way.
-    m_audioWaiting.erase(std::remove_if(m_audioWaiting.begin(), m_audioWaiting.end(),
-                                        [&key](const AudioChange &c) { return c.key == key; }),
-                         m_audioWaiting.end());
-    if (value != audioPending().value(key, setting->value)) {
-        AudioChange change;
+    page.waiting.erase(std::remove_if(page.waiting.begin(), page.waiting.end(),
+                                      [&key](const SettingChange &c) { return c.key == key; }),
+                       page.waiting.end());
+    if (value != pendingOf(page).value(key, setting->value)) {
+        SettingChange change;
         change.key = key;
         change.value = value;
-        m_audioWaiting.append(change);
+        page.waiting.append(change);
     }
-    if (m_audioChange.key.isEmpty())
-        sendNextAudioChange();
-    setAudioBusy(!m_audioChange.key.isEmpty());
-    emit audioSettingsChanged();
+    if (page.change.key.isEmpty())
+        sendNextChange(page);
+    setBusy(page, !page.change.key.isEmpty());
+    emit (this->*page.changed)();
 }
 
-void Client::sendNextAudioChange()
+void Client::sendNextChange(EditedPage &page)
 {
-    while (!m_audioWaiting.isEmpty()) {
-        AudioChange change = m_audioWaiting.takeFirst();
+    while (!page.waiting.isEmpty()) {
+        SettingChange change = page.waiting.takeFirst();
         // The change before it can have made it impossible, or needless.
-        const auto setting = findSetting(m_audioSettings, change.key);
-        if (!online() || setting == m_audioSettings.cend() || !accepts(*setting, change.value)
+        const auto setting = findSetting(page.items, change.key);
+        if (!online() || setting == page.items.cend() || !accepts(*setting, change.value)
                 || change.value == setting->value) {
             continue;
         }
         change.path = setting->path;
-        m_audioChange = change;
+        page.change = change;
         // A read from before the change does not count.
-        cancelRead(m_audioTimer, m_audioReply);
+        cancelRead(page.timer, page.reply);
         postForm(change.path, QUrl::toPercentEncoding(change.key) + '='
                               + QUrl::toPercentEncoding(change.value),
-                 [this](int http, const QByteArray &body) { onAudioAnswer(http, body); });
+                 [this, &page](int http, const QByteArray &body) {
+            onChangeAnswer(page, http, body);
+        });
         return;
     }
 }
 
-void Client::onAudioAnswer(int http, const QByteArray &body)
+void Client::onChangeAnswer(EditedPage &page, int http, const QByteArray &body)
 {
     if (!m_running) {
-        m_audioChange = AudioChange();
-        setAudioBusy(false);
-        emit audioSettingsChanged();
+        page.change = SettingChange();
+        setBusy(page, false);
+        emit (this->*page.changed)();
         return;
     }
-    m_audioChange.error = parseError(body);
+    page.change.error = parseError(body);
     // Measured: 200 for a value, 205 (Reset Content) for the reset.
-    if (http / 100 != 2 && m_audioChange.error.isEmpty())
-        m_audioChange.error = failure(http, QString());
-    const bool dropped = !http && !m_audioWaiting.isEmpty();
+    if (http / 100 != 2 && page.change.error.isEmpty())
+        page.change.error = failure(http, QString());
+    const bool dropped = !http && !page.waiting.isEmpty();
     if (dropped)
-        m_audioWaiting.clear();   // or each would wait for its own timeout
+        page.waiting.clear();   // or each would wait for its own timeout
     // Also after a failure: one without an answer may have been carried out.
     // At once: the limit of one a second is for polling (API 2).
-    m_audioChange.reading = true;
-    readAudioNow();
+    page.change.reading = true;
+    readPageNow(page);
     if (dropped)
-        emit audioSettingsChanged();
+        emit (this->*page.changed)();
 }
 
-void Client::finishAudioChange(bool resultRead)
+void Client::finishChange(EditedPage &page, bool resultRead)
 {
-    const AudioChange change = m_audioChange;
-    const auto setting = findSetting(m_audioSettings, change.key);
-    const bool known = setting != m_audioSettings.cend();
+    const SettingChange change = page.change;
+    const auto setting = findSetting(page.items, change.key);
+    const bool known = setting != page.items.cend();
     const bool set = resultRead && known && setting->value == change.value;
     // The first read can still have the old value (measured, spec 013). A
     // button never shows one, so it is always read twice.
     if (change.error.isEmpty() && !set && !change.readAgain) {
-        m_audioChange.readAgain = true;
-        readAudio();
+        page.change.readAgain = true;
+        readPage(page);
         return;
     }
     const bool button = known && setting->type == QLatin1String("button");
@@ -1111,22 +1119,22 @@ void Client::finishAudioChange(bool resultRead)
         error = QStringLiteral("settings not read");
     else if (error.isEmpty() && !set && !button)
         error = QStringLiteral("not changed");
-    m_audioChange = AudioChange();
+    page.change = SettingChange();
     if (!resultRead)
-        m_audioWaiting.clear();
-    sendNextAudioChange();
-    setAudioBusy(!m_audioChange.key.isEmpty());
-    emit audioSettingsChanged();
+        page.waiting.clear();
+    sendNextChange(page);
+    setBusy(page, !page.change.key.isEmpty());
+    emit (this->*page.changed)();
     if (!error.isEmpty())
         emit commandFailed(change.path, error);
 }
 
-void Client::setAudioBusy(bool busy)
+void Client::setBusy(EditedPage &page, bool busy)
 {
-    if (m_audioBusy == busy)
+    if (page.busy == busy)
         return;
-    m_audioBusy = busy;
-    emit audioBusyChanged();
+    page.busy = busy;
+    emit (this->*page.busyChanged)();
 }
 
 void Client::refreshShares()

@@ -15,6 +15,7 @@ QmlPlayer::QmlPlayer(QNetworkAccessManager *nam, const QString &host, int port, 
     connect(this, &BluOS::Client::bluetoothModesChanged, this, &QmlPlayer::updateBluetoothModes);
     connect(this, &BluOS::Client::sourceSettingsChanged, this, &QmlPlayer::updateSourceSettings);
     connect(this, &BluOS::Client::audioSettingsChanged, this, &QmlPlayer::updateAudioSettings);
+    connect(this, &BluOS::Client::playerSettingsChanged, this, &QmlPlayer::updatePlayerSettings);
 }
 
 void QmlPlayer::updatePresets()
@@ -123,6 +124,8 @@ QVariantMap QmlPlayer::settingsMap(const QList<BluOS::Setting> &settings) const
             item.insert(QStringLiteral("value"), s.value);
         }
         item.insert(QStringLiteral("explanation"), s.explanation);
+        item.insert(QStringLiteral("pattern"), s.pattern);
+        item.insert(QStringLiteral("patternError"), s.patternError);
         item.insert(QStringLiteral("available"), s.available);
         item.insert(QStringLiteral("hidden"), !s.available && s.hideUnavailable);
         item.insert(QStringLiteral("choices"), choices);
@@ -143,15 +146,25 @@ void QmlPlayer::updateSourceSettings()
     emit qmlSourceSettingsChanged();
 }
 
-void QmlPlayer::updateAudioSettings()
+// A choice shows at once: a value under way goes before the player's.
+static QList<BluOS::Setting> withPending(QList<BluOS::Setting> settings,
+                                         const QHash<QString, QString> &pending)
 {
-    // A choice shows at once: a value under way goes before the player's.
-    QList<BluOS::Setting> settings = audioSettings();
-    const QHash<QString, QString> pending = audioPending();
     for (BluOS::Setting &s : settings)
         s.value = pending.value(s.key, s.value);
-    m_qmlAudioSettings = settingsMap(settings);
+    return settings;
+}
+
+void QmlPlayer::updateAudioSettings()
+{
+    m_qmlAudioSettings = settingsMap(withPending(audioSettings(), audioPending()));
     emit qmlAudioSettingsChanged();
+}
+
+void QmlPlayer::updatePlayerSettings()
+{
+    m_qmlPlayerSettings = settingsMap(withPending(playerSettings(), playerPending()));
+    emit qmlPlayerSettingsChanged();
 }
 
 void QmlPlayer::switchSourceSetting(const QString &id, const QString &key, bool on)
@@ -162,6 +175,11 @@ void QmlPlayer::switchSourceSetting(const QString &id, const QString &key, bool 
 void QmlPlayer::switchAudioSetting(const QString &key, bool on)
 {
     setAudioSetting(key, on ? QStringLiteral("ON") : QStringLiteral("OFF"));
+}
+
+void QmlPlayer::switchPlayerSetting(const QString &key, bool on)
+{
+    setPlayerSetting(key, on ? QStringLiteral("ON") : QStringLiteral("OFF"));
 }
 
 void QmlPlayer::setAudioRange(const QString &key, int lowest, int highest)
