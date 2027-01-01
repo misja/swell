@@ -47,6 +47,7 @@ private slots:
     void aSettingIsSent();
     void aSettingThatIsNotOfferedIsNotSent_data();
     void aSettingThatIsNotOfferedIsNotSent();
+    void aSettingGoesToThePathOfThePage();
     void aFailedSettingIsReported_data();
     void aFailedSettingIsReported();
     void aSettingFromBeforeAChangeDoesNotCount();
@@ -162,7 +163,7 @@ QByteArray TstSources::settingsOf(int input) const
 
 QString TstSources::value(const QString &key) const
 {
-    for (const SourceSetting &s : m_client->sourceSettings()) {
+    for (const Setting &s : m_client->sourceSettings()) {
         if (s.key == key)
             return s.value;
     }
@@ -558,7 +559,7 @@ void TstSources::theSettingsOfAnInputAreRead()
     QCOMPARE(m_client->sourceSettingsId(), IDS.at(0));
     QCOMPARE(m_client->sourceSettings().size(), 5);
     QCOMPARE(value(QStringLiteral("name")), IDS.at(0));
-    const SourceSetting latency = m_client->sourceSettings().at(4);
+    const Setting latency = m_client->sourceSettings().at(4);
     QVERIFY(latency.ranged && latency.available);
     QCOMPARE(latency.maximum, 150);
 }
@@ -723,6 +724,21 @@ void TstSources::aSettingThatIsNotOfferedIsNotSent()
     QCOMPARE(failed.size(), 1);
     QVERIFY(!m_client->sourcesBusy());
     QTest::qWait(100);
+    QCOMPARE(sent(HIDE), 0);
+}
+
+void TstSources::aSettingGoesToThePathOfThePage()
+{
+    // Invented: an input's settings on another path.
+    m_player->handle(SETTINGS, [this](const QUrlQuery &query) {
+        if (query.queryItemValue(QStringLiteral("id")) == QLatin1String("capture"))
+            return settings();
+        return settingsOf(0).replace("url=\"/setting\"", "url=\"/audiomodes\"");
+    });
+    read();
+    open(0);
+    m_client->setSourceSetting(IDS.at(0), QStringLiteral("name"), QStringLiteral("Tape"));
+    QTRY_COMPARE(sent(MODE), 1);
     QCOMPARE(sent(HIDE), 0);
 }
 

@@ -256,51 +256,58 @@ struct CaptureSettings {
     QString bluetoothExplanation;
 };
 
-// /Settings?id=capture-<id> (measured too): what can be set for one input.
-struct SourceChoice {
+// One page of /Settings (measured too): what can be set for one input
+// (id=capture-<id>, spec 012), or for the sound (id=audio, spec 013).
+struct SettingChoice {
     QString value;
     QString name;           // the icons have none
     QString image;
 
-    bool operator==(const SourceChoice &o) const
+    bool operator==(const SettingChoice &o) const
     {
         return value == o.value && name == o.name && image == o.image;
     }
 };
 
-struct SourceSetting {
-    QString key;            // "name", "icon", "lowLatency", ...
+struct Setting {
+    QString key;            // "lowLatency", "eq-bass", ...: for an input without its id
     QString label;          // in the language of the request, as explanation
-    QString type;           // the player's class: "text", "iconlist", "boolean", "range"
-    QString value;          // "ON" or "OFF" for a boolean
+    // The player's class: "text", "list", "iconlist", "boolean", "range",
+    // "dual-range", "button".
+    QString type;
+    QString value;          // "ON" or "OFF" for a boolean, "-80,0" for a dual-range
+    QString path;           // where a change is posted; empty when the page names none
+    QString description;
     QString explanation;
     QString helpUrl;
-    QList<SourceChoice> choices;
-    bool ranged = false;    // the next four hold
+    QList<SettingChoice> choices;
+    bool ranged = false;    // the next five hold
     int minimum = 0;
     int maximum = 0;
     int step = 1;
+    int minimumDistance = 0;    // between the two values of a dual-range
     QString unit;
     // Whether the settings it depends on have the value it needs, and whether
     // it is to be hidden when they do not.
     bool available = true;
     bool hideUnavailable = false;
 
-    bool operator==(const SourceSetting &o) const
+    bool operator==(const Setting &o) const
     {
         return key == o.key && label == o.label && type == o.type && value == o.value
+                && path == o.path && description == o.description
                 && explanation == o.explanation && helpUrl == o.helpUrl && choices == o.choices
                 && ranged == o.ranged && minimum == o.minimum && maximum == o.maximum
-                && step == o.step && unit == o.unit && available == o.available
-                && hideUnavailable == o.hideUnavailable;
+                && step == o.step && minimumDistance == o.minimumDistance && unit == o.unit
+                && available == o.available && hideUnavailable == o.hideUnavailable;
     }
 };
 
-struct SourceSettings {
+struct SettingsPage {
     bool ok = false;
     QString error;
 
-    QList<SourceSetting> items;     // in the player's order
+    QList<Setting> items;     // in the player's order
 };
 
 // /Playlist (section 5.1): either the status form (length/id only) or a
@@ -371,8 +378,10 @@ Playlist parsePlaylist(const QByteArray &xml);
 Presets parsePresets(const QByteArray &xml);
 Inputs parseCaptureInputs(const QByteArray &xml);
 CaptureSettings parseCaptureSettings(const QByteArray &xml);
-// Fails when the document is not about the source id.
-SourceSettings parseSourceSettings(const QByteArray &xml, const QString &id);
+// Fails when the document does not have the group id. Only settings whose name
+// starts with prefix, which their key leaves out.
+SettingsPage parseSettingsPage(const QByteArray &xml, const QString &id,
+                               const QString &prefix = QString());
 SyncStatus parseSyncStatus(const QByteArray &xml);
 GroupAdd parseGroupAdd(const QByteArray &xml);
 VolumeReply parseVolume(const QByteArray &xml);

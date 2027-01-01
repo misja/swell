@@ -39,6 +39,15 @@ private slots:
     void inputPageSlider();
     void inputPageSwitch();
     void inputPageOfAnotherPlayer();
+    void audioPageSets();
+    void audioPageLimits();
+    void audioPageShowsWhatThereIs();
+    void audioPageResets();
+    void audioPageShowsTheReset();
+    void audioPageOffline();
+    void choiceThatIsNotListed();
+    void audioPageOfAnotherPlayer();
+    void audioPageOpenedDuringAChange();
     void inputIconPagePicks();
     void inputsPageSwitches();
     void pagesOfASecondary_data();
@@ -345,7 +354,7 @@ void TstQmlRuntime::inputsPageFollowsTheBluetoothMode()
     // A pick that is refused (invented), then one that is accepted.
     QObject *menu = field->property("menu").value<QObject *>();
     QVERIFY(menu);
-    QQuickItem *manual = findItem(qobject_cast<QQuickItem *>(menu), "mode", QStringLiteral("0"));
+    QQuickItem *manual = findItem(qobject_cast<QQuickItem *>(menu), "choice", QStringLiteral("0"));
     QVERIFY(manual);
     QByteArray answer = "<error><message>no</message></error>";
     doubles[1].handlePost(QStringLiteral("/audiomodes"),
@@ -379,7 +388,7 @@ static bool tap(QQuickItem *item, const char *signal = "clicked")
 static QByteArray inputSettings(bool lowLatency, int latency)
 {
     const QByteArray mode = lowLatency ? "ON" : "OFF";
-    return "<settings><menuGroup id=\"capture-x\">"
+    return "<settings><menuGroup id=\"capture-x\" url=\"/setting\">"
            "<setting name=\"capture-x-name\" class=\"text\" displayName=\"Naam\" value=\"Line\"/>"
            "<setting name=\"capture-x-icon\" class=\"iconlist\" displayName=\"Icoon\""
            " value=\"/images/a.png\"><value name=\"/images/a.png\" icon=\"/images/a.png\"/>"
@@ -395,6 +404,40 @@ static QByteArray inputSettings(bool lowLatency, int latency)
            "</menuGroup></settings>";
 }
 
+// The audio page as the player describes it (spec 013), shortened.
+static QByteArray audioSettings(const QHash<QByteArray, QByteArray> &values)
+{
+    const auto setting = [&values](const QByteArray &name, const QByteArray &first,
+                                   const QByteArray &attributes, const QByteArray &content) {
+        return "<setting name=\"" + name + "\" displayName=\"" + name + " label\" value=\""
+                + values.value(name, first) + "\" " + attributes + ">" + content + "</setting>";
+    };
+    return "<settings><menuGroup id=\"audio\" url=\"/audiomodes\">"
+            + setting("subwoofer", "default", "class=\"list\"",
+                      "<value name=\"default\" displayName=\"None\"/>"
+                      "<value name=\"withsub\" displayName=\"One\"/>")
+            + setting("eq-crossover", "80",
+                      "class=\"range\" hideIfDisabled=\"true\" url=\"/alsa_setting\"",
+                      "<value min=\"40\" max=\"200\" step=\"10\" units=\"Hz\"/>"
+                      "<dependsOn name=\"subwoofer\"><value>withsub</value></dependsOn>")
+            + setting("replayGainMode", "smart", "class=\"list\"",
+                      "<value name=\"none\" displayName=\"Disabled\"/>"
+                      "<value name=\"smart\" displayName=\"Smart gain\"/>")
+            + setting("channelMode", "default", "class=\"list\"",
+                      "<value name=\"default\" displayName=\"Stereo\"/>"
+                      "<value name=\"mono\" displayName=\"Mono\"/>")
+            + setting("volumeLimits", "-80,0", "class=\"dual-range\"",
+                      "<value min=\"-80\" max=\"12\" minRange=\"30\" units=\"dB\"/>")
+            + setting("balance", "0", "class=\"range\" url=\"/setting\"",
+                      "<value min=\"-7\" max=\"7\"/>")
+            + setting("eq-switch", "ON", "class=\"boolean\" url=\"/setting\"", "")
+            + setting("eq-bass", "0", "class=\"range\" url=\"/setting\"",
+                      "<value min=\"-7\" max=\"7\" units=\"dB\"/>"
+                      "<dependsOn name=\"eq-switch\" value=\"ON\"/>")
+            + "<setting name=\"reset\" displayName=\"Reset All\" class=\"button\""
+              " url=\"/alsa_setting\"/></menuGroup></settings>";
+}
+
 // A page opened on a player, with a page stack that keeps what is pushed
 // instead of showing it.
 class InputPageCase
@@ -408,6 +451,8 @@ public:
         player.setStatus("<status etag=\"e\"><state>stop</state></status>");
         player.serve(QStringLiteral("/RadioBrowse"), "<radiotime service=\"Capture\"/>");
         player.handle(QStringLiteral("/Settings"), [this](const QUrlQuery &query) {
+            if (query.queryItemValue(QStringLiteral("id")) == QLatin1String("audio"))
+                return audioPage.isEmpty() ? audioSettings(audio) : audioPage;
             if (query.queryItemValue(QStringLiteral("id")) == QLatin1String("capture-x"))
                 return inputSettings(lowLatency, latency);
             return QByteArray("<settings><menuGroup id=\"capture\"><menuGroup id=\"capture-x\""
@@ -415,6 +460,12 @@ public:
         });
         player.handlePost(QStringLiteral("/setting"), [](const QUrlQuery &, const QByteArray &) {
             return qMakePair(200, QByteArray());
+        });
+        player.handlePost(QStringLiteral("/audiomodes"), [](const QUrlQuery &, const QByteArray &) {
+            return qMakePair(200, QByteArray());
+        });
+        player.handlePost(QStringLiteral("/alsa_setting"), [](const QUrlQuery &, const QByteArray &body) {
+            return qMakePair(body == "reset=1" ? 205 : 200, QByteArray());   // measured
         });
         client.start();
         players.insert(QStringLiteral("current"), QVariant::fromValue<QObject *>(&client));
@@ -463,10 +514,10 @@ public:
         QMetaObject::invokeMethod(page.data(), function);
         return stack->property("top").value<QObject *>();
     }
-    QList<QByteArray> posts() const
+    QList<QByteArray> posts(const char *path = "/setting") const
     {
         QList<QByteArray> bodies;
-        for (const FakePlayer::Request &r : player.requests(QStringLiteral("/setting")))
+        for (const FakePlayer::Request &r : player.requests(QLatin1String(path)))
             bodies << r.body;
         return bodies;
     }
@@ -475,6 +526,8 @@ public:
     FakePlayer player;
     bool lowLatency = true;
     int latency = 60;
+    QHash<QByteArray, QByteArray> audio;   // the values that are not the first ones
+    QByteArray audioPage;                  // instead of the page with these
     Swell::QmlPlayer client;
     QQmlPropertyMap players;
     QQmlContext context;
@@ -694,6 +747,7 @@ void TstQmlRuntime::pagesOfASecondary_data()
     QTest::newRow("library") << QByteArray("LibraryPage.qml");
     QTest::newRow("inputs") << QByteArray("InputsPage.qml");
     QTest::newRow("an input") << QByteArray("InputPage.qml");
+    QTest::newRow("audio") << QByteArray("AudioPage.qml");
 }
 
 void TstQmlRuntime::pagesOfASecondary()
@@ -732,7 +786,8 @@ void TstQmlRuntime::settingsPageLeadsToTheOthers()
     QQuickItem *page = qobject_cast<QQuickItem *>(c.page.data());
     QVERIFY(c.page->property("_hasSettings").toBool());
     const QHash<QString, const char *> pages { { QStringLiteral("Inputs"), "_hasInputs" },
-                                               { QStringLiteral("Music library"), "_hasLibrary" } };
+                                               { QStringLiteral("Music library"), "_hasLibrary" },
+                                               { QStringLiteral("Audio"), "_isCurrent" } };
     QList<QQuickItem *> rows;
     for (const QString &text : pages.keys()) {
         QQuickItem *row = findItem(page, "text", text);
@@ -804,6 +859,302 @@ void TstQmlRuntime::inputPageOfAnotherPlayer()
     QCOMPARE(c.stack->property("pops").toInt(), 0);
     c.show(true);
     QCOMPARE(c.stack->property("pops").toInt(), 1);
+}
+
+void TstQmlRuntime::audioPageSets()
+{
+    InputPageCase c(m_engine, "AudioPage.qml");
+    QVERIFY2(c.page, qPrintable(c.error));
+    QTRY_VERIFY(c.client.online());
+    c.show(true);
+    QTRY_VERIFY(c.page->property("_canChange").toBool());
+    QQuickItem *page = qobject_cast<QQuickItem *>(c.page.data());
+    page->setSize(QSizeF(540, 960));
+    QSignalSpy failed(&c.client, &Client::commandFailed);
+
+    // Without the tone controls the bass keeps its value, disabled and dimmed.
+    QQuickItem *tone = findItem(page, "text", QStringLiteral("eq-switch label"));
+    QQuickItem *bass = findItem(page, "label", QStringLiteral("eq-bass label"));
+    QQuickItem *balance = findItem(page, "label", QStringLiteral("balance label"));
+    QVERIFY(tone && bass && balance);
+    QVERIFY(tone->property("checked").toBool());
+    QCOMPARE(bass->property("valueText").toString(), QStringLiteral("0 dB"));
+    QCOMPARE(balance->property("valueText").toString(), QStringLiteral("0"));
+    QCOMPARE(bass->opacity(), 1.0);
+    c.audio["eq-switch"] = "OFF";
+    QVERIFY(tap(tone));
+    QTRY_VERIFY(!c.client.audioBusy());
+    QCOMPARE(c.posts(), QList<QByteArray> { "eq-switch=OFF" });
+    QVERIFY(!tone->property("checked").toBool());
+    QVERIFY(!bass->property("enabled").toBool());
+    QVERIFY(bass->opacity() < 1.0);
+    QCOMPARE(bass->property("valueText").toString(), QStringLiteral("0 dB"));
+
+    // A slider let go where its handle starts without a press: near the left end.
+    c.audio["balance"] = "-6";
+    QVERIFY(tap(balance, "released"));
+    QTest::qWait(100);   // it keeps the value while the change runs
+    QVERIFY(c.client.audioBusy());
+    QCOMPARE(balance->property("valueText").toString(), QStringLiteral("-6"));
+    QTRY_VERIFY(!c.client.audioBusy());
+    QCOMPARE(c.posts().last(), QByteArray("balance=-6"));
+    QCOMPARE(balance->property("value").toInt(), -6);
+
+    // A choice: refused (invented), then accepted. The items stay.
+    QQuickItem *mode = findItem(page, "label", QStringLiteral("channelMode label"));
+    QVERIFY(mode);
+    QCOMPARE(mode->property("value").toString(), QStringLiteral("Stereo"));
+    QQuickItem *menu = qobject_cast<QQuickItem *>(mode->property("menu").value<QObject *>());
+    QPointer<QQuickItem> mono = findItem(menu, "choice", QStringLiteral("mono"));
+    QVERIFY(mono);
+    QVERIFY(QMetaObject::invokeMethod(mono, "clicked"));
+    QTRY_COMPARE(failed.size(), 1);
+    QCOMPARE(mode->property("value").toString(), QStringLiteral("Stereo"));
+    c.audio["channelMode"] = "mono";
+    QVERIFY(QMetaObject::invokeMethod(mono, "clicked"));
+    QTRY_COMPARE(mode->property("value").toString(), QStringLiteral("Mono"));
+    QTRY_VERIFY(!c.client.audioBusy());
+    QTest::qWait(50);   // past a deferred delete
+    QVERIFY(mono);
+    QCOMPARE(findItem(menu, "choice", QStringLiteral("mono")), mono.data());
+    QCOMPARE(failed.size(), 1);
+
+    // The crossover comes with a subwoofer.
+    QVERIFY(!findItem(page, "label", QStringLiteral("eq-crossover label")));
+    c.audio["subwoofer"] = "withsub";
+    c.client.refreshAudio();
+    QQuickItem *crossover = nullptr;
+    QTRY_VERIFY(crossover = findItem(page, "label", QStringLiteral("eq-crossover label")));
+    QCOMPARE(crossover->property("valueText").toString(), QStringLiteral("80 Hz"));
+}
+
+void TstQmlRuntime::audioPageLimits()
+{
+    InputPageCase c(m_engine, "AudioPage.qml");
+    QVERIFY2(c.page, qPrintable(c.error));
+    QTRY_VERIFY(c.client.online());
+    c.show(true);
+    QTRY_VERIFY(c.page->property("_canChange").toBool());
+    QVERIFY(findItem(qobject_cast<QQuickItem *>(c.page.data()), "text",
+                     QStringLiteral("-80 to 0")));
+    QScopedPointer<QObject> dialog(c.push("_setLimits"));
+    QVERIFY(dialog);
+    QQuickItem *item = qobject_cast<QQuickItem *>(dialog.data());
+    QQuickItem *lowest = findItem(item, "label", QStringLiteral("Lowest volume"));
+    QQuickItem *highest = findItem(item, "label", QStringLiteral("Highest volume"));
+    QVERIFY(lowest && highest);
+    QVERIFY(!dialog->property("canAccept").toBool());   // unchanged
+
+    // Too close: not accepted, and the other one stays.
+    lowest->setProperty("value", -29);
+    QVERIFY(!dialog->property("canAccept").toBool());
+    QCOMPARE(dialog->property("highest").toInt(), 0);
+    lowest->setProperty("value", 5);
+    QVERIFY(!dialog->property("canAccept").toBool());
+    lowest->setProperty("value", -30);
+    QVERIFY(dialog->property("canAccept").toBool());
+    highest->setProperty("value", 2);
+    QCOMPARE(c.posts("/audiomodes").size(), 0);
+    c.audio["volumeLimits"] = "-30,2";
+    QVERIFY(QMetaObject::invokeMethod(dialog.data(), "accepted"));
+    QTRY_VERIFY(!c.client.audioBusy());
+    QCOMPARE(c.posts("/audiomodes"), QList<QByteArray> { "volumeLimits=-30%2C2" });
+    QVERIFY(findItem(qobject_cast<QQuickItem *>(c.page.data()), "text",
+                     QStringLiteral("-30 to 2")));
+}
+
+void TstQmlRuntime::audioPageShowsWhatThereIs()
+{
+    // Invented: a player with one unknown setting and limits that are none.
+    InputPageCase c(m_engine, "AudioPage.qml");
+    QVERIFY2(c.page, qPrintable(c.error));
+    c.audioPage = "<settings><menuGroup id=\"audio\" url=\"/setting\">"
+                  "<setting name=\"other\" class=\"text\" displayName=\"Other\" value=\"1\"/>"
+                  "<setting name=\"volumeLimits\" class=\"dual-range\" value=\"0,-80\">"
+                  "<value min=\"-80\" max=\"12\" minRange=\"30\"/></setting>"
+                  "</menuGroup></settings>";
+    QTRY_VERIFY(c.client.online());
+    c.show(true);
+    QTRY_VERIFY(c.page->property("_read").toBool());
+    QVERIFY(c.page->property("_empty").toBool());
+    QVERIFY(findItem(qobject_cast<QQuickItem *>(c.page.data()), "text",
+                     QStringLiteral("No audio settings")));
+}
+
+void TstQmlRuntime::audioPageResets()
+{
+    InputPageCase c(m_engine, "AudioPage.qml");
+    QVERIFY2(c.page, qPrintable(c.error));
+    QTRY_VERIFY(c.client.online());
+    c.show(true);
+    QTRY_VERIFY(c.page->property("_canChange").toBool());
+    QQuickItem *page = qobject_cast<QQuickItem *>(c.page.data());
+    QQuickItem *reset = findItem(page, "text", QStringLiteral("Reset All"));
+    QVERIFY(reset);
+    QSignalSpy failed(&c.client, &Client::commandFailed);
+
+    // Nothing else can be changed while it can be cancelled.
+    QVERIFY(QMetaObject::invokeMethod(reset, "clicked"));
+    QQuickItem *remorse = findItem(page, "text", QStringLiteral("Resetting audio settings"));
+    QVERIFY(remorse);
+    QVERIFY(remorse->property("active").toBool());
+    QVERIFY(!c.page->property("_canChange").toBool());
+    QVERIFY(QMetaObject::invokeMethod(remorse, "cancel"));
+    QVERIFY(c.page->property("_canChange").toBool());
+    QTest::qWait(100);
+    QCOMPARE(c.posts("/alsa_setting").size(), 0);
+
+    QVERIFY(QMetaObject::invokeMethod(reset, "clicked"));
+    QVERIFY(QMetaObject::invokeMethod(remorse, "trigger"));   // its time is over
+    QTRY_COMPARE(c.posts("/alsa_setting"), QList<QByteArray> { "reset=1" });
+    QTRY_VERIFY(!c.client.audioBusy());
+    QCOMPARE(failed.size(), 0);
+
+    // The player switched while it runs.
+    QTRY_VERIFY(c.page->property("_canChange").toBool());
+    QVERIFY(QMetaObject::invokeMethod(reset, "clicked"));
+    c.players.insert(QStringLiteral("current"), QVariant::fromValue<QObject *>(nullptr));
+    QVERIFY(!remorse->property("active").toBool());
+    QVERIFY(QMetaObject::invokeMethod(remorse, "trigger"));
+    QTest::qWait(100);
+    QCOMPARE(c.posts("/alsa_setting").size(), 1);
+}
+
+void TstQmlRuntime::choiceThatIsNotListed()
+{
+    QQmlComponent component(m_engine, QUrl::fromLocalFile(
+            QStringLiteral(SWELL_SOURCE_DIR "/qml/pages/SettingComboBox.qml")));
+    QScopedPointer<QObject> field(component.create());
+    QVERIFY2(field, qPrintable(component.errorString()));
+    const auto set = [&field](const char *value, const QStringList &names) {
+        QVariantList choices;
+        for (const QString &name : names)
+            choices.append(QVariantMap { { QStringLiteral("value"), name },
+                                         { QStringLiteral("name"), name } });
+        field->setProperty("setting", QVariantMap {
+                { QStringLiteral("label"), QStringLiteral("Mode") },
+                { QStringLiteral("value"), QLatin1String(value) },
+                { QStringLiteral("choices"), choices } });
+    };
+    set("b", { QStringLiteral("a"), QStringLiteral("b") });
+    QTRY_COMPARE(field->property("value").toString(), QStringLiteral("b"));
+
+    // Invented: other choices, without the value. Silica looks at them 1 ms
+    // later, which can be before the old items are deleted; here it always is,
+    // as processEvents() does not delete them and qWait() does.
+    set("b", { QStringLiteral("c"), QStringLiteral("d") });
+    for (int i = 0; i < 10; ++i) {
+        QTest::qSleep(5);
+        QCoreApplication::processEvents();
+    }
+    QCOMPARE(field->property("value").toString(), QString());
+    set("d", { QStringLiteral("c"), QStringLiteral("d") });
+    QTRY_COMPARE(field->property("value").toString(), QStringLiteral("d"));
+}
+
+void TstQmlRuntime::audioPageShowsTheReset()
+{
+    InputPageCase c(m_engine, "AudioPage.qml");
+    QVERIFY2(c.page, qPrintable(c.error));
+    c.audio = { { "channelMode", "mono" }, { "eq-bass", "2" }, { "balance", "-2" },
+                { "volumeLimits", "-80,-5" } };
+    c.player.handlePost(QStringLiteral("/alsa_setting"), [&c](const QUrlQuery &, const QByteArray &) {
+        // As measured: all but the output mode.
+        c.audio = { { "channelMode", "mono" }, { "replayGainMode", "none" } };
+        return qMakePair(205, QByteArray());
+    });
+    QTRY_VERIFY(c.client.online());
+    c.show(true);
+    QTRY_VERIFY(c.page->property("_canChange").toBool());
+    QQuickItem *page = qobject_cast<QQuickItem *>(c.page.data());
+    QQuickItem *gain = findItem(page, "label", QStringLiteral("replayGainMode label"));
+    QQuickItem *mode = findItem(page, "label", QStringLiteral("channelMode label"));
+    QQuickItem *bass = findItem(page, "label", QStringLiteral("eq-bass label"));
+    QQuickItem *balance = findItem(page, "label", QStringLiteral("balance label"));
+    QQuickItem *limits = findItem(page, "text", QStringLiteral("-80 to -5"));
+    QVERIFY(gain && mode && bass && balance && limits);
+    QTRY_COMPARE(gain->property("value").toString(), QStringLiteral("Smart gain"));
+    QCOMPARE(bass->property("valueText").toString(), QStringLiteral("2 dB"));
+
+    // All with the first read, not when the second one is done.
+    c.client.pressAudioButton(QStringLiteral("reset"));
+    QTRY_COMPARE(limits->property("text").toString(), QStringLiteral("-80 to 0"));
+    QVERIFY(c.client.audioBusy());
+    QCOMPARE(gain->property("value").toString(), QStringLiteral("Disabled"));
+    QCOMPARE(mode->property("value").toString(), QStringLiteral("Mono"));
+    QCOMPARE(bass->property("valueText").toString(), QStringLiteral("0 dB"));
+    QCOMPARE(balance->property("valueText").toString(), QStringLiteral("0"));
+}
+
+void TstQmlRuntime::audioPageOffline()
+{
+    InputPageCase c(m_engine, "AudioPage.qml");
+    QVERIFY2(c.page, qPrintable(c.error));
+    QQuickItem *page = qobject_cast<QQuickItem *>(c.page.data());
+    // Before the player is there.
+    QVERIFY(!c.client.online());
+    QQuickItem *text = findItem(page, "hintText", QVariant());
+    QVERIFY(text);
+    QVERIFY(text->property("enabled").toBool());
+    QCOMPARE(text->property("text").toString(), QStringLiteral("Player not reachable"));
+
+    c.player.failWith(QStringLiteral("/Settings"), 404);   // invented
+    QTRY_VERIFY(c.client.online());
+    c.show(true);
+    QTRY_COMPARE(text->property("text").toString(),
+                 QStringLiteral("The player could not load this"));
+    QTRY_VERIFY(text->property("enabled").toBool());
+
+    // Opened again it is read; without the player the values stay, disabled.
+    c.player.stopFailing(QStringLiteral("/Settings"));
+    c.show(false);
+    c.show(true);
+    QTRY_VERIFY(c.page->property("_canChange").toBool());
+    QVERIFY(!text->property("enabled").toBool());
+    c.player.close();
+    QTRY_VERIFY(!c.client.online());
+    QVERIFY(c.page->property("_read").toBool());
+    QVERIFY(!c.page->property("_canChange").toBool());
+    QVERIFY(!text->property("enabled").toBool());
+}
+
+void TstQmlRuntime::audioPageOfAnotherPlayer()
+{
+    InputPageCase c(m_engine, "AudioPage.qml");
+    QVERIFY2(c.page, qPrintable(c.error));
+    QTRY_VERIFY(c.client.online());
+    c.show(true);
+    QTRY_VERIFY(c.page->property("_canChange").toBool());
+    c.show(false);
+    QScopedPointer<QObject> dialog(c.push("_setLimits"));
+    QQuickItem *lowest = findItem(qobject_cast<QQuickItem *>(dialog.data()), "label",
+                                  QStringLiteral("Lowest volume"));
+    QVERIFY(lowest);
+    lowest->setProperty("value", -70);
+    c.players.insert(QStringLiteral("current"), QVariant::fromValue<QObject *>(nullptr));
+    QVERIFY(QMetaObject::invokeMethod(dialog.data(), "accepted"));
+    QTest::qWait(200);
+    QCOMPARE(c.posts("/audiomodes").size(), 0);
+    c.show(true);
+    QCOMPARE(c.stack->property("pops").toInt(), 1);
+}
+
+void TstQmlRuntime::audioPageOpenedDuringAChange()
+{
+    InputPageCase c(m_engine, "AudioPage.qml");
+    QVERIFY2(c.page, qPrintable(c.error));
+    QTRY_VERIFY(c.client.online());
+    c.show(true);
+    QTRY_VERIFY(c.page->property("_canChange").toBool());
+    c.player.delay(QStringLiteral("/setting"), 300);
+    c.audio["eq-bass"] = "3";
+    c.client.setAudioSetting(QStringLiteral("eq-bass"), QStringLiteral("3"));
+    c.show(false);
+    c.show(true);
+    const QString settings = QStringLiteral("/Settings");
+    const int reads = c.player.requests(settings).size();
+    QTRY_VERIFY(!c.client.audioBusy());
+    QTRY_COMPARE(c.player.requests(settings).size(), reads + 2);   // the result, and the page
 }
 
 void TstQmlRuntime::renamingAPresetTakesAnyName()

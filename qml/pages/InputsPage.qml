@@ -13,6 +13,7 @@ Page {
     // A secondary's inputs are not measured (spec 012).
     readonly property bool _hasInputs: _player !== null && _player.groupRole !== Player.Secondary
     readonly property bool _read: _player !== null && _player.sourcesState === Player.SourcesRead
+    readonly property bool _hasBluetooth: _read && _player.bluetoothModes.length > 0
     readonly property bool _offline: _player !== null && !_player.online
     readonly property bool _canChange: _read && _player.online && !_player.sourcesBusy
 
@@ -37,17 +38,13 @@ Page {
     Connections {
         target: _player
         onAvailabilityChanged: page._refresh()
-        onBluetoothModeChanged: bluetooth.updateCurrentItem()
         onSourcesBusyChanged: {
             if (page._refreshDue && !_player.sourcesBusy) {
                 page._refresh()
             }
         }
     }
-    on_PlayerChanged: {
-        bluetooth.updateCurrentItem()
-        _refresh()
-    }
+    on_PlayerChanged: _refresh()
     on_HasInputsChanged: _closeWithoutInputs()
     onStatusChanged: {
         _refresh()
@@ -127,47 +124,16 @@ Page {
 
             SectionHeader {
                 text: qsTr("Bluetooth")
-                visible: bluetooth.visible
+                visible: page._hasBluetooth
             }
-            // It follows the player, not the tap: automaticSelection is off,
-            // and the item is set when the page is there and when the modes,
-            // the mode or the player change, as jolla-camera's settings page
-            // does for its storage.
-            ComboBox {
-                id: bluetooth
-
-                function updateCurrentItem() {
-                    for (var i = 0; i < modes.count; ++i) {
-                        var item = modes.itemAt(i)
-                        if (item && page._player && item.mode === page._player.bluetoothMode) {
-                            currentIndex = i
-                            currentItem = item
-                            return
-                        }
-                    }
-                    currentIndex = -1
-                }
-
-                visible: page._read && modes.count > 0
+            SettingComboBox {
                 enabled: page._canChange
-                automaticSelection: false
-                Component.onCompleted: updateCurrentItem()
-                label: qsTr("Mode")
-
-                menu: ContextMenu {
-                    Repeater {
-                        id: modes
-                        model: page._player ? page._player.bluetoothModes : []
-                        onModelChanged: bluetooth.updateCurrentItem()
-
-                        MenuItem {
-                            readonly property string mode: modelData.value
-
-                            text: modelData.name
-                            onClicked: page._player.setBluetoothMode(mode)
-                        }
-                    }
-                }
+                setting: page._player && page._hasBluetooth ? {
+                    label: qsTr("Mode"),
+                    value: page._player.bluetoothMode,
+                    choices: page._player.bluetoothModes
+                } : null
+                onPicked: page._player.setBluetoothMode(value)
             }
             // Last, as it can fill a page. Not the field's description: a
             // ComboBox has no height while the page is covered, and with this
@@ -175,7 +141,7 @@ Page {
             Label {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2*x
-                visible: page._read && modes.count > 0
+                visible: page._hasBluetooth
                 wrapMode: Text.Wrap
                 textFormat: Text.PlainText
                 font.pixelSize: Theme.fontSizeExtraSmall
@@ -192,7 +158,7 @@ Page {
         }
 
         ViewPlaceholder {
-            enabled: page._read ? sources.count === 0 && modes.count === 0
+            enabled: page._read ? sources.count === 0 && !page._hasBluetooth
                                 : page._offline || (page._player !== null
                                       && page._player.sourcesState === Player.SourcesFailed)
             text: page._read ? qsTr("No inputs")
