@@ -157,7 +157,35 @@ music playing; done and heard by the maintainer.
   0.12.0-3 the maintainer saw it right on the phone.
 - The maintainer finds the wait with disabled controls a bit long. The player is
   not what takes the time: it answers a change in 2 to 5 ms and a read in 5 to 9
-  ms. Swell reads the page at most once a second (API 2), so a change soon after
-  another waits up to a second, and a reset, read twice, at least one.
+  ms. Swell reads the page at most once a second, so a change soon after another
+  waits up to a second, and a reset, read twice, at least one. That is Swell's own
+  choice: API v1.7 section 2 sets the limit for polling the status.
 - Not tried with the reset: tone controls off, and subwoofers with a crossover.
 - What was changed was put back; the audio page was then as before.
+
+## Settings without waiting, 2027-01-01
+
+Asked for by the maintainer after the device check; build 0.12.0-3 does not have
+it.
+
+- The design had an assistant review: request changes. Its first form had a limit
+  on posts and one read for a batch, from a wrong reading of API v1.7 section 2.
+- The result had an assistant review: approve, small corrections made.
+- Against the double: changes wait for each other, the last value of a setting
+  counts, back to the value under way sends nothing more, the others go on after a
+  refusal and are dropped without an answer, and the page shows a choice at once.
+  Each part taken out makes a test fail (12 places).
+- The address sanitizer found a use after free: a player let go during a change
+  called a slot in a half-destroyed `QmlPlayer`. The destructor no longer calls
+  `stop()`; a test shows the fault under the sanitizer without that. No reports
+  after that.
+- Device, build 0.12.0-4, which still silenced the signals in the destructor
+  instead: checked by the maintainer with quick changes, a reset and the
+  mini-player; all worked, and the player had its earlier settings afterwards.
+- Emulator, with the double answering after three seconds: treble, bass and the
+  tone controls changed right after each other show at once, and are posted one
+  after another.
+- Seen there, also without this change: back from the volume limits the page is at
+  its top. Silica's `ComboBox` has no height and its `Slider` a smaller one while
+  their page is covered, so the content becomes shorter and the position is lost.
+  Left as it is.

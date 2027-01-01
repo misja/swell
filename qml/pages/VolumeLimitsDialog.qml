@@ -65,7 +65,9 @@ Dialog {
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryHighlightColor
-                text: qsTr("The player keeps its volume between these limits. It becomes louder at once when the lowest is above the current volume. The same volume number can sound louder or softer than before.")
+                text: qsTr("The player keeps its volume between these limits. It becomes "
+                           + "louder at once when the lowest is above the current volume. "
+                           + "The same volume number can sound louder or softer than before.")
             }
         }
 

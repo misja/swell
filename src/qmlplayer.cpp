@@ -145,7 +145,12 @@ void QmlPlayer::updateSourceSettings()
 
 void QmlPlayer::updateAudioSettings()
 {
-    m_qmlAudioSettings = settingsMap(audioSettings());
+    // A choice shows at once: a value under way goes before the player's.
+    QList<BluOS::Setting> settings = audioSettings();
+    const QHash<QString, QString> pending = audioPending();
+    for (BluOS::Setting &s : settings)
+        s.value = pending.value(s.key, s.value);
+    m_qmlAudioSettings = settingsMap(settings);
     emit qmlAudioSettingsChanged();
 }
 

@@ -22,8 +22,12 @@
 - **Fixed paths in Swell**: the page gives them, and they differ per setting.
 - **Two sliders that push each other**: dragging the lowest up and back would
   leave the highest raised.
-- **Reading only a second after each change**: every step of the bass would
-  disable the page for a second, for the sake of one setting.
+- **Reading only a second after each change**: every result would be a second
+  late, for the sake of one setting.
+- **Disabling the controls while a change runs**: built first; the maintainer found
+  the wait annoying.
+- **All changes in one batch with one read**: which one was refused or late is then
+  hard to tell.
 - **Sharing the state and busy flag of the inputs**: their changes end with other
   reads. The parser, the check of a value and the map for QML are shared.
 

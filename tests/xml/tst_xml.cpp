@@ -217,7 +217,8 @@ void TstXml::audioSettings()
     // The reply's form as measured (spec 013), shortened.
     const QByteArray xml =
         "<settings pageId=\"audio\" schemaVersion=\"28\">\n"
-        "\t<menuGroup id=\"audio\" displayName=\"Audio\" url=\"http://192.0.2.1:11000/audiomodes\">\n"
+        "\t<menuGroup id=\"audio\" displayName=\"Audio\""
+        " url=\"http://192.0.2.1:11000/audiomodes\">\n"
         "\t\t<setting id=\"subwoofer\" name=\"subwoofer\" displayName=\"Speakers\""
         " class=\"list\" value=\"default\">\n"
         "\t\t\t<value displayName=\"No Subwoofer\" name=\"default\"></value>\n"
@@ -230,7 +231,8 @@ void TstXml::audioSettings()
         "\t\t<setting name=\"replayGainMode\" class=\"list\" value=\"smart\""
         " description=\"Smart gain\"></setting>\n"
         "\t\t<setting name=\"volumeLimits\" class=\"dual-range\" value=\"-80,0\">\n"
-        "\t\t\t<value min=\"-80\" max=\"12\" minRange=\"30\" units=\"dB\"></value>\n\t\t</setting>\n"
+        "\t\t\t<value min=\"-80\" max=\"12\" minRange=\"30\" units=\"dB\"></value>\n"
+        "\t\t</setting>\n"
         "\t\t<setting name=\"balance\" url=\"/setting\" class=\"range\" value=\"0\">\n"
         "\t\t\t<value min=\"-7\" max=\"7\"></value>\n\t\t</setting>\n"
         "\t</menuGroup>\n</settings>";
@@ -270,7 +272,8 @@ void TstXml::settingPaths_data()
     QTest::addColumn<QByteArray>("setting");
     QTest::addColumn<QString>("path");
     QTest::newRow("a path") << QByteArray("/a") << QByteArray("/b") << "/b";
-    QTest::newRow("an address") << QByteArray("/a") << QByteArray("http://192.0.2.1:11000/b") << "/b";
+    QTest::newRow("an address") << QByteArray("/a")
+                                << QByteArray("http://192.0.2.1:11000/b") << "/b";
     // The next ones are invented.
     QTest::newRow("another host") << QByteArray() << QByteArray("//example.com/b") << "/b";
     QTest::newRow("the group's") << QByteArray("/a") << QByteArray() << "/a";

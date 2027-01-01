@@ -9,9 +9,9 @@ Slider {
 
     // As in QmlPlayer's maps, or null when there is none to show.
     property var setting: null
-    // Not while a change runs: a slider let go then keeps its value until the
-    // player's answer is read.
-    property bool canChange: false
+    // For a setting that has the old value while a change runs: false then, so
+    // that a slider let go keeps its value until the player's answer is read.
+    property bool canChange: true
     signal picked(int number)
 
     width: parent.width
@@ -24,7 +24,7 @@ Slider {
     maximumValue: setting ? setting.maximum : Number.MAX_VALUE
     stepSize: setting ? setting.step : 1
     valueText: setting ? (Math.round(value) + " " + setting.unit).trim() : ""
-    // Another change, as a reset, can bring a new value before it is done.
+    // Also when the value is the same: the slider let go can have another.
     onSettingChanged: {
         if (setting && !down) {
             value = setting.value

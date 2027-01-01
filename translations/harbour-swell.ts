@@ -103,17 +103,17 @@
 <context>
     <name>AudioPage</name>
     <message>
-        <location filename="../qml/pages/AudioPage.qml" line="72"/>
+        <location filename="../qml/pages/AudioPage.qml" line="74"/>
         <source>Resetting audio settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AudioPage.qml" line="118"/>
+        <location filename="../qml/pages/AudioPage.qml" line="120"/>
         <source>Audio</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../qml/pages/AudioPage.qml" line="183"/>
+        <location filename="../qml/pages/AudioPage.qml" line="184"/>
         <source>%1 to %2</source>
         <translation type="unfinished"></translation>
     </message>

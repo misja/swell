@@ -37,7 +37,14 @@ private slots:
     void aRedirectIsNotFollowed();
     void aResetIsReadTwice();
     void aReadFromBeforeAChangeDoesNotCount();
-    void oneChangeAtATime();
+    void theResultIsReadAtOnce();
+    void changesWaitForEachOther();
+    void backToTheValueUnderWay();
+    void aChangeThatBecameImpossibleIsDropped();
+    void theOthersGoOnAfterARefusal();
+    void theOthersAreDropped_data();
+    void theOthersAreDropped();
+    void droppedOnesAreToldAtOnce();
     void theInputsAreReadWhileAResultIsDue();
     void nothingIsSentWhileOfflineOrStopped();
     void aStopEndsAChange_data();
@@ -47,6 +54,7 @@ private:
     QByteArray page() const;
     QString value(const QString &key) const;
     int sent(const QString &path) const { return m_player->requests(path).size(); }
+    QList<QByteArray> posted() const;
     void read();
 
     QNetworkAccessManager *m_nam = nullptr;
@@ -83,23 +91,28 @@ QByteArray TstAudio::page() const
                 + m_late.value(name, m_values.value(name)).toUtf8() + "\" " + attributes + ">"
                 + content + "</setting>";
     };
-    return "<settings pageId=\"audio\"><menuGroup id=\"audio\" url=\"http://192.0.2.1:11000/audiomodes\">"
+    return "<settings pageId=\"audio\">"
+           "<menuGroup id=\"audio\" url=\"http://192.0.2.1:11000/audiomodes\">"
             + setting("subwoofer", "class=\"list\" url=\"http://192.0.2.1:11000/audiomodes\"",
-                      "<value name=\"default\"/><value name=\"withsub\"/><value name=\"withsub2\"/>")
+                      "<value name=\"default\"/><value name=\"withsub\"/>"
+                      "<value name=\"withsub2\"/>")
             + setting("eq-crossover",
-                      "class=\"range\" hideIfDisabled=\"true\" url=\"http://192.0.2.1:11000/alsa_setting\"",
+                      "class=\"range\" hideIfDisabled=\"true\""
+                      " url=\"http://192.0.2.1:11000/alsa_setting\"",
                       "<value min=\"40\" max=\"200\" step=\"10\" units=\"Hz\"/>"
                       "<dependsOn name=\"subwoofer\"><value>withsub</value><value>withsub2</value>"
                       "</dependsOn>")
             + setting("channelMode", "class=\"list\" url=\"http://192.0.2.1:11000/audiomodes\"",
                       "<value name=\"default\"/><value name=\"mono\"/>")
-            + setting("volumeLimits", "class=\"dual-range\" url=\"http://192.0.2.1:11000/audiomodes\"",
+            + setting("volumeLimits",
+                      "class=\"dual-range\" url=\"http://192.0.2.1:11000/audiomodes\"",
                       "<value min=\"-80\" max=\"12\" minRange=\"30\" units=\"dB\"/>")
             + setting("eq-switch", "class=\"boolean\" url=\"/setting\"", "")
             + setting("eq-bass", "class=\"range\" url=\"/setting\"",
                       "<value min=\"-7\" max=\"7\" units=\"dB\"/>"
                       "<dependsOn name=\"eq-switch\" value=\"ON\"/>")
-            + "<setting name=\"reset\" class=\"button\" url=\"http://192.0.2.1:11000/alsa_setting\"/>"
+            + "<setting name=\"reset\" class=\"button\""
+              " url=\"http://192.0.2.1:11000/alsa_setting\"/>"
               "<setting name=\"broken\" class=\"dual-range\" value=\"x\"/>"
               "</menuGroup></settings>";
 }
@@ -285,8 +298,11 @@ void TstAudio::aSettingThatIsNotOfferedIsNotSent()
     QFETCH(QString, to);
     read();
     QSignalSpy failed(m_client, &Client::commandFailed);
+    QSignalSpy changed(m_client, &Client::audioSettingsChanged);
     m_client->setAudioSetting(key, to);
     QCOMPARE(failed.size(), 1);
+    QCOMPARE(changed.size(), 1);   // for a control that already has the value
+    QVERIFY(m_client->audioPending().isEmpty());
     QVERIFY(!m_client->audioBusy());
     QTest::qWait(50);
     QCOMPARE(sent(SETTING) + sent(MODES) + sent(ALSA), 0);
@@ -448,19 +464,154 @@ void TstAudio::aReadFromBeforeAChangeDoesNotCount()
     QCOMPARE(sent(SETTINGS), 4);
 }
 
-void TstAudio::oneChangeAtATime()
+QList<QByteArray> TstAudio::posted() const
+{
+    QList<QByteArray> forms;
+    for (const FakePlayer::Request &request : m_player->requests()) {
+        if (request.method == "POST")
+            forms << request.body;
+    }
+    return forms;
+}
+
+void TstAudio::theResultIsReadAtOnce()
 {
     read();
+    Client::Timing t = fastTiming();
+    t.minIntervalMs = 5000;
+    m_client->setTiming(t);
+    QElapsedTimer timer;
+    timer.start();
+    m_client->setAudioSetting(BASS, QStringLiteral("3"));
+    QTRY_VERIFY(!m_client->audioBusy());
+    m_client->setAudioSetting(BASS, QStringLiteral("4"));
+    QTRY_VERIFY(!m_client->audioBusy());
+    QVERIFY(timer.elapsed() < 2500);
+    QCOMPARE(value(BASS), QStringLiteral("4"));
+}
+
+void TstAudio::changesWaitForEachOther()
+{
+    read();
+    m_player->delay(SETTING, 100);
     QSignalSpy failed(m_client, &Client::commandFailed);
+    QSignalSpy changed(m_client, &Client::audioSettingsChanged);
+    const QString mode = QStringLiteral("channelMode");
+    m_client->setAudioSetting(BASS, QStringLiteral("3"));
+    QCOMPARE(changed.size(), 1);
+    QCOMPARE(m_client->audioPending().value(BASS), QStringLiteral("3"));
+    QCOMPARE(value(BASS), QStringLiteral("0"));   // what the player has
+    m_client->setAudioSetting(BASS, QStringLiteral("4"));
+    m_client->setAudioSetting(mode, QStringLiteral("mono"));
+    m_client->setAudioSetting(BASS, QStringLiteral("5"));
+    QCOMPARE(m_client->audioPending().value(BASS), QStringLiteral("5"));
+    QCOMPARE(m_client->audioPending().value(mode), QStringLiteral("mono"));
+    m_client->refreshAudio();   // not during a change
+    QTest::qWait(50);
+    QCOMPARE(posted(), QList<QByteArray> { "eq-bass=3" });
+    QCOMPARE(sent(SETTINGS), 1);
+
+    QTRY_VERIFY(!m_client->audioBusy());
+    QCOMPARE(posted(), (QList<QByteArray> { "eq-bass=3", "channelMode=mono", "eq-bass=5" }));
+    QCOMPARE(value(BASS), QStringLiteral("5"));
+    QCOMPARE(value(mode), QStringLiteral("mono"));
+    QVERIFY(m_client->audioPending().isEmpty());
+    QCOMPARE(failed.size(), 0);
+}
+
+void TstAudio::backToTheValueUnderWay()
+{
+    read();
+    m_player->delay(SETTING, 100);
     m_client->setAudioSetting(BASS, QStringLiteral("3"));
     m_client->setAudioSetting(BASS, QStringLiteral("4"));
-    QCOMPARE(failed.size(), 1);
-    const int reads = sent(SETTINGS);
-    m_client->refreshAudio();   // not during a change either
+    m_client->setAudioSetting(BASS, QStringLiteral("3"));
+    QCOMPARE(m_client->audioPending().value(BASS), QStringLiteral("3"));
     QTRY_VERIFY(!m_client->audioBusy());
-    QCOMPARE(sent(SETTINGS), reads + 1);
-    QCOMPARE(sent(SETTING), 1);
+    QCOMPARE(posted(), QList<QByteArray> { "eq-bass=3" });
+
+    // And back to the one the player had before.
+    m_client->setAudioSetting(BASS, QStringLiteral("4"));
+    m_client->setAudioSetting(BASS, QStringLiteral("3"));
+    QTRY_VERIFY(!m_client->audioBusy());
+    QCOMPARE(posted(), (QList<QByteArray> { "eq-bass=3", "eq-bass=4", "eq-bass=3" }));
     QCOMPARE(value(BASS), QStringLiteral("3"));
+}
+
+void TstAudio::aChangeThatBecameImpossibleIsDropped()
+{
+    // The bass depends on the tone controls.
+    read();
+    m_player->delay(SETTING, 100);
+    m_player->handle(SETTINGS, [this](const QUrlQuery &) { return page(); });
+    QSignalSpy failed(m_client, &Client::commandFailed);
+    m_client->setAudioSetting(QStringLiteral("eq-switch"), QStringLiteral("OFF"));
+    m_client->setAudioSetting(BASS, QStringLiteral("3"));
+    QTRY_VERIFY(!m_client->audioBusy());
+    QCOMPARE(posted(), QList<QByteArray> { "eq-switch=OFF" });
+    QVERIFY(m_client->audioPending().isEmpty());
+    QCOMPARE(failed.size(), 0);
+}
+
+void TstAudio::theOthersGoOnAfterARefusal()
+{
+    read();
+    m_player->handlePost(SETTING, [](const QUrlQuery &, const QByteArray &) {
+        return qMakePair(500, QByteArray());   // invented
+    });
+    QSignalSpy failed(m_client, &Client::commandFailed);
+    m_client->setAudioSetting(BASS, QStringLiteral("3"));
+    m_client->setAudioSetting(QStringLiteral("channelMode"), QStringLiteral("mono"));
+    QTRY_VERIFY(!m_client->audioBusy());
+    QCOMPARE(failed.size(), 1);
+    QCOMPARE(failed.at(0).at(0).toString(), SETTING);
+    QCOMPARE(value(BASS), QStringLiteral("0"));
+    QCOMPARE(value(QStringLiteral("channelMode")), QStringLiteral("mono"));
+    QVERIFY(m_client->audioPending().isEmpty());
+}
+
+void TstAudio::theOthersAreDropped_data()
+{
+    QTest::addColumn<bool>("answered");   // invented, both
+    QTest::newRow("without an answer") << false;
+    QTest::newRow("when the result cannot be read") << true;
+}
+
+void TstAudio::theOthersAreDropped()
+{
+    QFETCH(bool, answered);
+    read();
+    Client::Timing t = fastTiming();
+    t.commandTimeoutMs = 200;
+    m_client->setTiming(t);
+    if (answered)
+        m_player->failWith(SETTINGS, 500);
+    else
+        m_player->delay(SETTING, 600);
+    QSignalSpy failed(m_client, &Client::commandFailed);
+    m_client->setAudioSetting(BASS, QStringLiteral("3"));
+    m_client->setAudioSetting(QStringLiteral("channelMode"), QStringLiteral("mono"));
+    QTRY_VERIFY(!m_client->audioBusy());
+    QCOMPARE(failed.size(), 1);
+    QCOMPARE(sent(MODES), 0);
+    QVERIFY(m_client->audioPending().isEmpty());
+}
+
+void TstAudio::droppedOnesAreToldAtOnce()
+{
+    read();
+    Client::Timing t = fastTiming();
+    t.commandTimeoutMs = 200;
+    m_client->setTiming(t);
+    m_player->delay(SETTING, 600);
+    m_player->delay(SETTINGS, 150);
+    m_client->setAudioSetting(BASS, QStringLiteral("3"));
+    m_client->setAudioSetting(QStringLiteral("channelMode"), QStringLiteral("mono"));
+    QSignalSpy changed(m_client, &Client::audioSettingsChanged);
+    QTRY_COMPARE(changed.size(), 1);
+    QVERIFY(m_client->audioBusy());   // the result is still to be read
+    QCOMPARE(m_client->audioPending().keys(), QList<QString> { BASS });
+    QTRY_VERIFY(!m_client->audioBusy());
 }
 
 void TstAudio::theInputsAreReadWhileAResultIsDue()
@@ -521,6 +672,7 @@ void TstAudio::aStopEndsAChange()
     }
     QSignalSpy failed(m_client, &Client::commandFailed);
     m_client->setAudioSetting(BASS, QStringLiteral("3"));
+    m_client->setAudioSetting(QStringLiteral("channelMode"), QStringLiteral("mono"));   // waits
     QTRY_COMPARE(sent(SETTING), 1);
     if (slow != SETTING)
         QTRY_COMPARE(sent(SETTINGS), 2);
@@ -531,6 +683,8 @@ void TstAudio::aStopEndsAChange()
     QTRY_VERIFY(!m_client->audioBusy());
     QTest::qWait(900);
     QCOMPARE(sent(SETTINGS), reads);
+    QCOMPARE(sent(MODES), 0);
+    QVERIFY(m_client->audioPending().isEmpty());
     QCOMPARE(failed.size(), 0);
 
     // Started again, it changes as before.

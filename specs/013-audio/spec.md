@@ -82,12 +82,17 @@ Changing the player's audio settings needs the official app.
   `commandFailed` and nothing is sent. A button is sent as 1; it has no value to
   check, and the page is read twice after it. The value it already has is not
   sent.
-- One change at a time, and only while online: `audioBusy` is true from the post
-  until its result is known. The page is read after the answer, as for an input.
-  When the player accepted the change but the page does not have it yet, it is
-  read once more, as soon as the limit of one read a second allows. When that
-  read fails or does not show the value either, that is `commandFailed`. This is
-  one rule for all settings; only `volumeLimits` was seen to need it.
+- One change at a time, and only while online. The page is read right after the
+  answer: the limit of one request a second is for polling (API v1.7, section 2;
+  spec 004, point 10). When the player accepted the change but the page does not
+  have it yet, it is read once more, within that limit. When that read fails or
+  does not show the value either, that is `commandFailed`. This is one rule for
+  all settings; only `volumeLimits` was seen to need it.
+- A change made meanwhile waits; of each setting the last value counts. Before it
+  is sent it is checked again, and dropped when the setting is no longer available
+  or already has the value. After a refusal the others go on; without an answer,
+  or when the result cannot be read, they are dropped. `audioPending` has the
+  values under way and waiting; `audioBusy` is true as long as there are any.
 - No retry by Swell.
 
 ### App (`src/`, `qml/`)
@@ -108,8 +113,9 @@ Changing the player's audio settings needs the official app.
     Accepting sends both at once. The dialog says that the limits change how
     loud a volume number is;
   - subwoofers: a `ComboBox`; crossover: a `Slider`, last, as it comes and goes.
-- Sliders, switches and combo boxes follow the player as on `InputPage` and
-  `InputsPage`. A slider is sent when it is let go, and only when changed.
+- Sliders, switches and combo boxes show a choice at once and stay usable while
+  it is under way (the maintainer, 2027-01-01). Otherwise they follow the player.
+  A slider is sent when it is let go, and only when changed.
 - The page closes when another player becomes the current one or the player
   becomes a secondary; the section is already hidden for a secondary.
 - "Reset All" is in the pull-down menu with the player's label, and is sent after
@@ -129,22 +135,25 @@ Changing the player's audio settings needs the official app.
 | Read before, the read fails | the same | the last values |
 | A setting this player does not list | nothing | not shown |
 | The page has none of the settings Swell knows | the same | "No audio settings" |
-| A setting changed | one post, then the settings page | the controls are disabled, then the player's state |
+| A setting changed | one post, then the settings page | the new value at once, then the player's state |
 | The value it already has | nothing | unchanged |
-| Tone controls off | one post, then the settings page | treble and bass disabled, with their values |
+| Tone controls off | one post, then the settings page | off at once; treble and bass disabled when the player has it, with their values |
 | Volume limits accepted | one post, then the settings page | the new limits; the volume number can change |
 | Volume limits dialog cancelled, or the player switched meanwhile | nothing | unchanged |
 | Limits changed elsewhere while the dialog is open, or just before the page read them | the values of the dialog | the new limits |
 | "Reset All" chosen | after the remorse time, or at once when the page is left, one post, then the settings page twice | the controls are disabled, then the player's state |
 | During that time | nothing | the controls are disabled |
 | Its remorse cancelled, or the player switched during it | nothing | unchanged |
-| Refused, HTTP error, redirect, no answer, or not changed | the request, once | failure notice; the state as read again |
-| Another change while one runs, or offline | nothing | the controls are disabled |
-| Dialog accepted while offline or while a change runs, or the remorse of "Reset All" over while offline | nothing | failure notice |
+| Refused, HTTP error, redirect or not changed | the request, once; then those that wait | failure notice; that setting as read again |
+| No answer, or the result cannot be read | the request, once; those that wait are dropped | one failure notice; the state as read again |
+| Another change while one runs | after it, the last value of each setting | the new values at once |
+| A waiting change that is no longer possible | nothing | the player's value, without a notice |
+| Offline | nothing | the controls are disabled |
+| Dialog accepted while offline, or the remorse of "Reset All" over while offline | nothing | failure notice |
 | Limits that cannot be read, or the wrong way round | nothing | not shown |
-| Page opened again while a change runs | the settings page, after the change | the controls are disabled, then the player's state |
+| Page opened again while a change runs | the settings page, after the change | the new value, then the player's state |
 | Player switched, or a secondary, during a change | the request | carried out; the page closes; no notice for a player that is no longer current |
-| Player let go by Swell during a change | nothing more | carried out or not; no notice |
+| Player let go by Swell during a change | nothing more, also not what waits | carried out or not; no notice |
 | Page left after sending | the request | carried out |
 | Changed in another app while the page is open | nothing | the old state, until the page is opened again |
 

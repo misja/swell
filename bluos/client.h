@@ -87,7 +87,7 @@ class Client : public QObject
                NOTIFY sourceSettingsChanged)
     // Whether audioSettings were read (spec 013).
     Q_PROPERTY(SourcesState audioState READ audioState NOTIFY audioSettingsChanged)
-    // A change to them runs, until its result was read; no other starts then.
+    // A change to them runs, until its result was read; others wait for it.
     Q_PROPERTY(bool audioBusy READ audioBusy NOTIFY audioBusyChanged)
     Q_PROPERTY(GroupRole groupRole READ groupRole NOTIFY syncStatusChanged)
     Q_PROPERTY(QString groupName READ groupName NOTIFY syncStatusChanged)
@@ -316,6 +316,9 @@ public:
     QList<Setting> audioSettings() const { return m_audioSettings; }
     SourcesState audioState() const { return m_audioState; }
     bool audioBusy() const { return m_audioBusy; }
+    // The values under way to the player or waiting for that, by key. They are not
+    // in audioSettings until the player has them; audioSettingsChanged is for both.
+    QHash<QString, QString> audioPending() const;
 
     // The handlers of these reads run only while context exists, as with
     // QTimer::singleShot(msec, context, functor), and never before the call
@@ -425,11 +428,15 @@ public slots:
     void refreshAudio();
     // Sets one of audioSettings with a POST to the path it has: one of its
     // choices, a step in its range, "<lowest>,<highest>" for a dual-range, ON or
-    // OFF, or 1 for a button. Nothing is sent for the value it has. One runs at
-    // a time, only while online and once they are read; otherwise nothing is
-    // sent and commandFailed follows. They are read again, and once more when
-    // the value is not there yet, which was measured: then commandFailed when it
-    // still is not. A button has no value to check.
+    // OFF, or 1 for a button. Nothing is sent for the value it has or that is
+    // under way, also when a button that waits would change it. Nor for one it
+    // does not take, when not read or offline, and then commandFailed follows.
+    // One runs at a time; others wait, the last value of each setting, and those
+    // that are no longer possible by then are dropped. After each they are read
+    // again, and once more when the value is not there yet, which was measured:
+    // then commandFailed when it still is not. A button has no value to check.
+    // Without an answer, or a result that cannot be read, those that wait are
+    // dropped too.
     void setAudioSetting(const QString &key, const QString &value);
     // Sets the mode with this value, one of bluetoothModes, with POST
     // /audiomodes. The value sent is then the current one: a read right after
@@ -620,7 +627,8 @@ private:
     // Whether a source change may be sent; commandFailed when not.
     bool canChangeSources(const QString &path);
     void setSourcesBusy(bool busy);
-    void readAudio();
+    void readAudio();      // within the limit of one a second
+    void readAudioNow();
     void onAudioReply(QNetworkReply *reply);
     struct AudioChange {
         QString key;
@@ -630,6 +638,8 @@ private:
         bool reading = false;   // answered; the read of the result is due or runs
         bool readAgain = false; // that is the second one
     };
+    void sendNextAudioChange();
+    void onAudioAnswer(int http, const QByteArray &body);
     void finishAudioChange(bool resultRead);
     void setAudioBusy(bool busy);
     // Sends a player-given action URL ("/Action?service=…&skip=…") as given.
@@ -731,7 +741,8 @@ private:
     QList<Setting> m_audioSettings;
     SourcesState m_audioState = SourcesUnread;
     bool m_audioBusy = false;
-    AudioChange m_audioChange;     // the one that runs
+    AudioChange m_audioChange;     // the one that runs, without a key for none
+    QList<AudioChange> m_audioWaiting;   // at most one for each setting
     QString m_presetsPrid;
     bool m_presetsCurrent = false;
     bool m_presetMoving = false;

@@ -17,7 +17,9 @@ Page {
                                        && player.groupRole !== Player.Secondary
     readonly property bool _read: _isCurrent && player.audioState === Player.SourcesRead
     readonly property bool _failed: _isCurrent && player.audioState === Player.SourcesFailed
-    readonly property bool _canChange: _read && player.online && !player.audioBusy
+    // What a reset gives is not known before it is read.
+    readonly property bool _resetting: _shown("reset") && _settings.reset.value === "1"
+    readonly property bool _canChange: _read && player.online && !_resetting
                                        && !resetRemorse.active
     readonly property var _settings: _read ? player.audioSettings : ({})
     readonly property bool _empty: !["eq-switch", "eq-treble", "eq-bass", "balance",
@@ -136,7 +138,6 @@ Page {
 
                 SettingSlider {
                     setting: page._range(modelData)
-                    canChange: page._canChange
                     enabled: page._enabled(modelData)
                     onPicked: page.player.setAudioSetting(modelData, number)
                 }
@@ -195,7 +196,6 @@ Page {
             // Last, as it comes and goes with the subwoofers.
             SettingSlider {
                 setting: page._range("eq-crossover")
-                canChange: page._canChange
                 enabled: page._enabled("eq-crossover")
                 onPicked: page.player.setAudioSetting("eq-crossover", number)
             }

@@ -79,10 +79,9 @@ Client::Client(QNetworkAccessManager *nam, const QString &host, int port, QObjec
     connect(this, &Client::upgradeStartChanged, this, &Client::updateCanStartUpgrade);
 }
 
-Client::~Client()
-{
-    stop();
-}
+// Without stop(): its signals would reach slots of a subclass that is gone.
+// Replies and timers are children or members, and go along.
+Client::~Client() = default;
 
 void Client::setTiming(const Timing &timing)
 {
@@ -199,10 +198,14 @@ void Client::stop()
         setSourcesBusy(false);
     }
     cancelRead(m_audioTimer, m_audioReply);
+    const bool audioDropped = m_audioChange.reading || !m_audioWaiting.isEmpty();
+    m_audioWaiting.clear();
     if (m_audioChange.reading) {
         m_audioChange = AudioChange();
         setAudioBusy(false);
     }
+    if (audioDropped)
+        emit audioSettingsChanged();   // audioPending is another
     m_pendingAdds.clear();
     for (Gate &gate : m_gates) {
         if (gate.timer)
@@ -769,6 +772,13 @@ void Client::onSourceSettingsReply(QNetworkReply *reply)
         finishSourceChange(settings.ok);
 }
 
+static QList<Setting>::const_iterator findSetting(const QList<Setting> &settings,
+                                                  const QString &key)
+{
+    return std::find_if(settings.cbegin(), settings.cend(),
+                        [&key](const Setting &s) { return s.key == key; });
+}
+
 // Whether the player offers this value for this setting now.
 static bool accepts(const Setting &setting, const QString &value)
 {
@@ -803,8 +813,7 @@ void Client::setSourceSetting(const QString &id, const QString &key, const QStri
     SourceChange change;
     if (!canChangeSources(change.path))
         return;
-    const auto setting = std::find_if(m_sourceSettings.cbegin(), m_sourceSettings.cend(),
-                                      [&key](const Setting &s) { return s.key == key; });
+    const auto setting = findSetting(m_sourceSettings, key);
     if (id != m_sourceSettingsId || setting == m_sourceSettings.cend()
             || !accepts(*setting, value)) {
         emit commandFailed(change.path, QStringLiteral("unknown setting or value"));
@@ -964,7 +973,13 @@ void Client::readAudio()
         m_audioTimer.start(wait);
         return;
     }
-    QNetworkReply *reply = get(path, QStringLiteral("id=audio"), m_timing.commandTimeoutMs);
+    readAudioNow();
+}
+
+void Client::readAudioNow()
+{
+    QNetworkReply *reply = get(QStringLiteral("/Settings"), QStringLiteral("id=audio"),
+                               m_timing.commandTimeoutMs);
     m_audioReply = reply;
     connect(reply, &QNetworkReply::finished, this, [this, reply]() { onAudioReply(reply); });
 }
@@ -990,57 +1005,99 @@ void Client::onAudioReply(QNetworkReply *reply)
         finishAudioChange(page.ok);
 }
 
+QHash<QString, QString> Client::audioPending() const
+{
+    QHash<QString, QString> pending;
+    if (!m_audioChange.key.isEmpty())
+        pending.insert(m_audioChange.key, m_audioChange.value);
+    for (const AudioChange &change : m_audioWaiting)
+        pending.insert(change.key, change.value);
+    return pending;
+}
+
 void Client::setAudioSetting(const QString &key, const QString &value)
 {
-    const auto setting = std::find_if(m_audioSettings.cbegin(), m_audioSettings.cend(),
-                                      [&key](const Setting &s) { return s.key == key; });
-    const QString path = setting != m_audioSettings.cend() ? setting->path : QString();
+    const auto setting = findSetting(m_audioSettings, key);
+    const bool known = setting != m_audioSettings.cend();
     QString refusal;
     if (!m_running || !online())
         refusal = QStringLiteral("offline");   // a stopped client keeps its last availability
-    else if (m_audioBusy)
-        refusal = QStringLiteral("another request runs");
-    else if (setting == m_audioSettings.cend() || !accepts(*setting, value))
+    else if (!known || !accepts(*setting, value))
         refusal = QStringLiteral("unknown setting or value");
     if (!refusal.isEmpty()) {
+        const QString path = known ? setting->path : QString();
+        emit audioSettingsChanged();   // for a control that already has the value
         emit commandFailed(path, refusal);
         return;
     }
-    if (value == setting->value)
+    if (value == audioPending().value(key, setting->value))
         return;
-    AudioChange change;
-    change.key = key;
-    change.value = value;
-    change.path = path;
-    m_audioChange = change;
-    // A read from before the change does not count.
-    cancelRead(m_audioTimer, m_audioReply);
-    setAudioBusy(true);
-    postForm(path, QUrl::toPercentEncoding(key) + '=' + QUrl::toPercentEncoding(value),
-             [this](int http, const QByteArray &body) {
-        m_audioChange.error = parseError(body);
-        // Measured: 200 for a value, 205 (Reset Content) for the reset.
-        if (http / 100 != 2 && m_audioChange.error.isEmpty())
-            m_audioChange.error = failure(http, QString());
-        if (!m_running) {
-            m_audioChange = AudioChange();
-            setAudioBusy(false);
-            return;
+    // The last value of a setting counts, also when that is the one under way.
+    m_audioWaiting.erase(std::remove_if(m_audioWaiting.begin(), m_audioWaiting.end(),
+                                        [&key](const AudioChange &c) { return c.key == key; }),
+                         m_audioWaiting.end());
+    if (value != audioPending().value(key, setting->value)) {
+        AudioChange change;
+        change.key = key;
+        change.value = value;
+        m_audioWaiting.append(change);
+    }
+    if (m_audioChange.key.isEmpty())
+        sendNextAudioChange();
+    setAudioBusy(!m_audioChange.key.isEmpty());
+    emit audioSettingsChanged();
+}
+
+void Client::sendNextAudioChange()
+{
+    while (!m_audioWaiting.isEmpty()) {
+        AudioChange change = m_audioWaiting.takeFirst();
+        // The change before it can have made it impossible, or needless.
+        const auto setting = findSetting(m_audioSettings, change.key);
+        if (!online() || setting == m_audioSettings.cend() || !accepts(*setting, change.value)
+                || change.value == setting->value) {
+            continue;
         }
-        // Also after a failure: one without an answer may have been carried out.
-        m_audioChange.reading = true;
-        readAudio();
-    });
+        change.path = setting->path;
+        m_audioChange = change;
+        // A read from before the change does not count.
+        cancelRead(m_audioTimer, m_audioReply);
+        postForm(change.path, QUrl::toPercentEncoding(change.key) + '='
+                              + QUrl::toPercentEncoding(change.value),
+                 [this](int http, const QByteArray &body) { onAudioAnswer(http, body); });
+        return;
+    }
+}
+
+void Client::onAudioAnswer(int http, const QByteArray &body)
+{
+    if (!m_running) {
+        m_audioChange = AudioChange();
+        setAudioBusy(false);
+        emit audioSettingsChanged();
+        return;
+    }
+    m_audioChange.error = parseError(body);
+    // Measured: 200 for a value, 205 (Reset Content) for the reset.
+    if (http / 100 != 2 && m_audioChange.error.isEmpty())
+        m_audioChange.error = failure(http, QString());
+    const bool dropped = !http && !m_audioWaiting.isEmpty();
+    if (dropped)
+        m_audioWaiting.clear();   // or each would wait for its own timeout
+    // Also after a failure: one without an answer may have been carried out.
+    // At once: the limit of one a second is for polling (API 2).
+    m_audioChange.reading = true;
+    readAudioNow();
+    if (dropped)
+        emit audioSettingsChanged();
 }
 
 void Client::finishAudioChange(bool resultRead)
 {
     const AudioChange change = m_audioChange;
-    const bool set = resultRead
-            && std::any_of(m_audioSettings.cbegin(), m_audioSettings.cend(),
-                           [&change](const Setting &s) {
-        return s.key == change.key && s.value == change.value;
-    });
+    const auto setting = findSetting(m_audioSettings, change.key);
+    const bool known = setting != m_audioSettings.cend();
+    const bool set = resultRead && known && setting->value == change.value;
     // The first read can still have the old value (measured, spec 013). A
     // button never shows one, so it is always read twice.
     if (change.error.isEmpty() && !set && !change.readAgain) {
@@ -1048,17 +1105,18 @@ void Client::finishAudioChange(bool resultRead)
         readAudio();
         return;
     }
-    const bool button = std::any_of(m_audioSettings.cbegin(), m_audioSettings.cend(),
-                                    [&change](const Setting &s) {
-        return s.key == change.key && s.type == QLatin1String("button");
-    });
+    const bool button = known && setting->type == QLatin1String("button");
     QString error = change.error;
     if (error.isEmpty() && !resultRead)
         error = QStringLiteral("settings not read");
     else if (error.isEmpty() && !set && !button)
         error = QStringLiteral("not changed");
     m_audioChange = AudioChange();
-    setAudioBusy(false);
+    if (!resultRead)
+        m_audioWaiting.clear();
+    sendNextAudioChange();
+    setAudioBusy(!m_audioChange.key.isEmpty());
+    emit audioSettingsChanged();
     if (!error.isEmpty())
         emit commandFailed(change.path, error);
 }

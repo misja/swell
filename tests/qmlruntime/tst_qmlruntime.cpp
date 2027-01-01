@@ -44,6 +44,8 @@ private slots:
     void audioPageShowsWhatThereIs();
     void audioPageResets();
     void audioPageShowsTheReset();
+    void aButtonWithAValueIsNotPressed();
+    void aPlayerLetGoDuringAChange();
     void audioPageOffline();
     void choiceThatIsNotListed();
     void audioPageOfAnotherPlayer();
@@ -464,7 +466,8 @@ public:
         player.handlePost(QStringLiteral("/audiomodes"), [](const QUrlQuery &, const QByteArray &) {
             return qMakePair(200, QByteArray());
         });
-        player.handlePost(QStringLiteral("/alsa_setting"), [](const QUrlQuery &, const QByteArray &body) {
+        player.handlePost(QStringLiteral("/alsa_setting"),
+                          [](const QUrlQuery &, const QByteArray &body) {
             return qMakePair(body == "reset=1" ? 205 : 200, QByteArray());   // measured
         });
         client.start();
@@ -892,12 +895,35 @@ void TstQmlRuntime::audioPageSets()
 
     // A slider let go where its handle starts without a press: near the left end.
     c.audio["balance"] = "-6";
+    c.player.delay(QStringLiteral("/setting"), 300);
+    c.player.handlePost(QStringLiteral("/setting"),
+                      [&c](const QUrlQuery &, const QByteArray &body) {
+        if (body == "eq-switch=ON")
+            c.audio["eq-switch"] = "ON";
+        return qMakePair(200, QByteArray());
+    });
     QVERIFY(tap(balance, "released"));
     QTest::qWait(100);   // it keeps the value while the change runs
     QVERIFY(c.client.audioBusy());
     QCOMPARE(balance->property("valueText").toString(), QStringLiteral("-6"));
-    QTRY_VERIFY(!c.client.audioBusy());
+
+    // Meanwhile the others can be used, and show what is chosen.
+    QVERIFY(balance->property("enabled").toBool());
+    QVERIFY(tap(tone));
+    QVERIFY(tone->property("checked").toBool());
     QCOMPARE(c.posts().last(), QByteArray("balance=-6"));
+    QTRY_VERIFY(!c.client.audioBusy());
+    QCOMPARE(c.posts().last(), QByteArray("eq-switch=ON"));
+    QVERIFY(bass->property("enabled").toBool());
+    QCOMPARE(failed.size(), 0);
+    c.player.stopDelay(QStringLiteral("/setting"));
+
+    // Not changed by the player (invented): it goes back.
+    QVERIFY(tap(bass, "released"));
+    QCOMPARE(bass->property("valueText").toString(), QStringLiteral("-6 dB"));
+    QTRY_COMPARE(failed.size(), 1);
+    QCOMPARE(bass->property("valueText").toString(), QStringLiteral("0 dB"));
+    failed.clear();
     QCOMPARE(balance->property("value").toInt(), -6);
 
     // A choice: refused (invented), then accepted. The items stay.
@@ -908,6 +934,7 @@ void TstQmlRuntime::audioPageSets()
     QPointer<QQuickItem> mono = findItem(menu, "choice", QStringLiteral("mono"));
     QVERIFY(mono);
     QVERIFY(QMetaObject::invokeMethod(mono, "clicked"));
+    QCOMPARE(mode->property("value").toString(), QStringLiteral("Mono"));
     QTRY_COMPARE(failed.size(), 1);
     QCOMPARE(mode->property("value").toString(), QStringLiteral("Stereo"));
     c.audio["channelMode"] = "mono";
@@ -1058,7 +1085,8 @@ void TstQmlRuntime::audioPageShowsTheReset()
     QVERIFY2(c.page, qPrintable(c.error));
     c.audio = { { "channelMode", "mono" }, { "eq-bass", "2" }, { "balance", "-2" },
                 { "volumeLimits", "-80,-5" } };
-    c.player.handlePost(QStringLiteral("/alsa_setting"), [&c](const QUrlQuery &, const QByteArray &) {
+    c.player.handlePost(QStringLiteral("/alsa_setting"),
+                      [&c](const QUrlQuery &, const QByteArray &) {
         // As measured: all but the output mode.
         c.audio = { { "channelMode", "mono" }, { "replayGainMode", "none" } };
         return qMakePair(205, QByteArray());
@@ -1080,10 +1108,45 @@ void TstQmlRuntime::audioPageShowsTheReset()
     c.client.pressAudioButton(QStringLiteral("reset"));
     QTRY_COMPARE(limits->property("text").toString(), QStringLiteral("-80 to 0"));
     QVERIFY(c.client.audioBusy());
+    QVERIFY(!c.page->property("_canChange").toBool());   // until it is done
     QCOMPARE(gain->property("value").toString(), QStringLiteral("Disabled"));
     QCOMPARE(mode->property("value").toString(), QStringLiteral("Mono"));
     QCOMPARE(bass->property("valueText").toString(), QStringLiteral("0 dB"));
     QCOMPARE(balance->property("valueText").toString(), QStringLiteral("0"));
+}
+
+void TstQmlRuntime::aButtonWithAValueIsNotPressed()
+{
+    // Invented: the measured player sends no value with the reset.
+    InputPageCase c(m_engine, "AudioPage.qml");
+    QVERIFY2(c.page, qPrintable(c.error));
+    c.audioPage = audioSettings({}).replace("class=\"button\"", "class=\"button\" value=\"0\"");
+    QTRY_VERIFY(c.client.online());
+    c.show(true);
+    QTRY_VERIFY(c.page->property("_canChange").toBool());
+}
+
+void TstQmlRuntime::aPlayerLetGoDuringAChange()
+{
+    // The sanitizer is what shows a slot called in a QmlPlayer half gone.
+    FakePlayer fake;
+    QVERIFY(fake.listen());
+    fake.serve(QStringLiteral("/SyncStatus"), "<SyncStatus etag=\"s\" name=\"Den\"/>");
+    fake.setStatus("<status etag=\"e\"><state>stop</state></status>");
+    fake.serve(QStringLiteral("/Settings"), audioSettings({}));
+    QNetworkAccessManager nam;
+    QScopedPointer<Swell::QmlPlayer> player(new Swell::QmlPlayer(
+            &nam, QStringLiteral("127.0.0.1"), fake.port(), nullptr));
+    player->start();
+    QTRY_VERIFY(player->online());
+    player->refreshAudio();
+    QTRY_COMPARE(player->audioState(), Client::SourcesRead);
+    player->setAudioSetting(QStringLiteral("eq-bass"), QStringLiteral("3"));
+    player->setAudioSetting(QStringLiteral("balance"), QStringLiteral("3"));
+    QVERIFY(player->audioBusy());
+    player.reset();
+    QTest::qWait(50);
+    QCOMPARE(fake.requests(QStringLiteral("/setting")).size(), 0);
 }
 
 void TstQmlRuntime::audioPageOffline()
