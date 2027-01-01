@@ -25,7 +25,9 @@ The usual route:
 1. Open an issue and agree the scope with the maintainer.
 2. Write the spec and plan. Look at how the platform and upstream already
    solve the problem before adding anything new.
-3. For a change to the UI, agree how it looks first, in the issue.
+3. For a change to the UI, agree how it looks first, in the issue: compare it
+   with the page of Jolla's apps and the pages of Swell that do the same, and
+   go through "Screens" below.
 4. Build it, with tests.
 5. Record the results in `evidence.md`.
 6. Open a pull request that links the issue.
@@ -52,6 +54,29 @@ The existing specs are worked examples.
   [Sailfish OS coding conventions](https://docs.sailfishos.org/Develop/Apps/Coding_Conventions/).
 - Code, comments and documents are in English. User-visible text goes
   through `qsTr`; translations are in `translations/`.
+
+## Screens
+
+These hold for every screen of Swell. A design that departs from one says why.
+
+- While there is something to play, the mini player is at the bottom of every
+  page except Now Playing, and not on dialogs. It is there once, in
+  `harbour-swell.qml`; a page does nothing for it.
+- A setting of the player takes effect at once, without a button to accept it.
+  Dialogs are for typed text, for values that belong together (volume limits)
+  and for steps that need consent (a firmware update).
+- A setting shows the choice at once and stays usable while the player answers.
+  If the player refuses, it returns to the player's value and a notice says so.
+  The inputs pages do not do this yet.
+- A settings page reads the player's values when it is opened, and again after
+  a change or reset made there.
+- What a player does not offer is not shown.
+- A row that opens settings has an icon from the theme and a label
+  (`SettingsRow.qml`), as in Jolla's settings. A list of things and the actions
+  on them have a heading each.
+- Removing, clearing or resetting something on the player goes through a
+  remorse. Taking a favorite away does not: the same menu adds it again.
+- Settings that the player describes keep the player's own text and choices.
 
 ## Wording
 

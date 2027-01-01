@@ -1,6 +1,6 @@
 # Agent instructions — Sailfish workspace
 
-Baseline version: 2.1.0 (2026-12-25).
+Baseline version: 2.2.0 (2027-01-01).
 
 Instructions for coding assistants. Contributors start with CONTRIBUTING.md;
 the reasons behind these rules are in docs/development/principles.md, the
@@ -54,6 +54,10 @@ crypto do not apply to Swell.
   service (dated, cited); unmeasured behaviour is marked invented and is an
   open risk. Specs list every end state of a stateful feature; results say
   what ran on the device and what on a double.
+- A design for a screen starts from a page of Jolla's apps and the app's own
+  pages that do the same, with screenshots of both, and names the differences.
+  It says what the user sees while a request runs, after it fails and when the
+  value changes elsewhere.
 - Support only the project's recorded target versions: add no version checks,
   conditional code or skipped tests for older ones. Package version
   requirements and upstream's own conditions stay.
@@ -75,7 +79,11 @@ crypto do not apply to Swell.
 - Run checks appropriate to the change, regression tests included; record
   failures and limitations. Never call unexecuted tests passed. Know which
   question a run answers and that it can answer it; stop when it is
-  answered, and repeat only for a stated reason.
+  answered, and repeat only for a stated reason. While building, run what the
+  change touches. Run the full set when the review findings are in; after
+  that, repeat what a change can affect.
+- Show the maintainer screenshots of a new or changed screen before the full
+  run and the device check.
 - A conclusion that rests on finding nothing needs proof that the check can
   find a known case.
 - A reviewer's finding is a lead: verify it before acting on it or repeating
@@ -137,19 +145,7 @@ apply too, but the file stays local and is never committed: exclude it
 through `git rev-parse --git-path info/exclude`, and copy it into each new
 worktree. Copy changes with the baseline version and the reviewed diff.
 
-## Swell: platform mechanisms in code
+## Swell
 
-Code here is reviewed, maintained and learned from by people (workspace
-principles, "Platform mechanisms in code").
-
-- Before writing a component, model, loader or workaround, look up the
-  standard mechanism in the SDK target itself (the `qmldir` of
-  Sailfish.Silica, the target's Qt headers) and cite it.
-- Prefer Silica components, Qt model classes, properties with NOTIFY
-  signals, explicit parameters and reacting to the actual change. Avoid
-  look-alike components, hidden or zero-height rows, binding tricks or
-  counters, behaviour derived from string contents, and timers that guess.
-- If the platform has no mechanism and other apps do without, Swell does
-  without too. Otherwise state the gap and ask the maintainer before
-  building an own solution.
-- Name any remaining own solutions in the pull request, unprompted.
+- The workspace principles, "Platform mechanisms in code", apply. If the
+  platform has no mechanism and other apps do without, Swell does without too.
