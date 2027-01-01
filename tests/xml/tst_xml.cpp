@@ -59,6 +59,7 @@ private slots:
     void sourceSettings();
     void sourceSettingsMalformed();
     void audioSettings();
+    void playerSettings();
     void settingPaths_data();
     void settingPaths();
     void rootElement();
@@ -210,6 +211,46 @@ void TstXml::sourceSettingsMalformed()
         QVERIFY(s.ok);
         QVERIFY2(!s.items.at(0).ranged, step);
     }
+}
+
+void TstXml::playerSettings()
+{
+    // As measured (spec 014); the address is a placeholder.
+    const SettingsPage s = parseSettingsPage(
+        "<settings pageId=\"player\" schemaVersion=\"28\">\n"
+        "\t<menuGroup id=\"player\" displayName=\"Player\">\n"
+        "\t\t<setting id=\"wifi\" name=\"wifi\" displayName=\"WiFi\">\n"
+        "\t\t\t<webview url=\"http://192.0.2.1:80/wificfg?noheader=1\"></webview>\n"
+        "\t\t</setting>\n"
+        "\t\t<setting id=\"nodename\" name=\"nodename\" displayName=\"Room name\" url=\"/Name\""
+        " class=\"text\" value=\"Den\" pattern=\".{1,255}\""
+        " patternError=\"Maximum 255 characters.\" refresh=\"true\"></setting>\n"
+        "\t\t<menuGroup id=\"capture\" displayName=\"Customize sources\" url=\"/setting\">"
+        "</menuGroup>\n"
+        "\t\t<setting id=\"ledbrightness\" name=\"ledbrightness\""
+        " displayName=\"Indicator brightness\" url=\"/setting\" class=\"list\""
+        " value=\"default\" description=\"Normal\">\n"
+        "\t\t\t<value displayName=\"Normal\" name=\"default\"></value>\n"
+        "\t\t\t<value displayName=\"Dim\" name=\"dim\"></value>\n"
+        "\t\t</setting>\n"
+        "\t</menuGroup>\n</settings>", QStringLiteral("player"));
+    QVERIFY(s.ok);
+    QCOMPARE(s.items.size(), 3);
+    QCOMPARE(s.items.at(0).key, QStringLiteral("wifi"));
+    QCOMPARE(s.items.at(0).path, QString());   // so it cannot be set
+    QCOMPARE(s.items.at(1).key, QStringLiteral("nodename"));
+    QCOMPARE(s.items.at(1).path, QStringLiteral("/Name"));
+    QCOMPARE(s.items.at(1).pattern, QStringLiteral(".{1,255}"));
+    QCOMPARE(s.items.at(1).patternError, QStringLiteral("Maximum 255 characters."));
+    QCOMPARE(s.items.at(2).choices.size(), 2);
+    QCOMPARE(s.items.at(2).pattern, QString());
+
+    Setting other = s.items.at(1);
+    other.pattern = QStringLiteral(".{1,40}");
+    QVERIFY(!(other == s.items.at(1)));
+    other = s.items.at(1);
+    other.patternError = QStringLiteral("Maximum 40 characters.");
+    QVERIFY(!(other == s.items.at(1)));
 }
 
 void TstXml::audioSettings()

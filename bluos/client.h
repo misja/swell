@@ -89,6 +89,9 @@ class Client : public QObject
     Q_PROPERTY(SourcesState audioState READ audioState NOTIFY audioSettingsChanged)
     // A change to them runs, until its result was read; others wait for it.
     Q_PROPERTY(bool audioBusy READ audioBusy NOTIFY audioBusyChanged)
+    // The same for playerSettings (spec 014).
+    Q_PROPERTY(SourcesState playerState READ playerState NOTIFY playerSettingsChanged)
+    Q_PROPERTY(bool playerBusy READ playerBusy NOTIFY playerBusyChanged)
     Q_PROPERTY(GroupRole groupRole READ groupRole NOTIFY syncStatusChanged)
     Q_PROPERTY(QString groupName READ groupName NOTIFY syncStatusChanged)
     Q_PROPERTY(bool primaryReconnecting READ primaryReconnecting NOTIFY syncStatusChanged)
@@ -313,12 +316,18 @@ public:
     QString sourceSettingsId() const { return m_sourceSettingsId; }
     SourcesState sourceSettingsState() const { return m_sourceSettingsState; }
     // What the player lets set for its sound, see refreshAudio.
-    QList<Setting> audioSettings() const { return m_audioSettings; }
-    SourcesState audioState() const { return m_audioState; }
-    bool audioBusy() const { return m_audioBusy; }
+    QList<Setting> audioSettings() const { return m_audio.items; }
+    SourcesState audioState() const { return m_audio.state; }
+    bool audioBusy() const { return m_audio.busy; }
     // The values under way to the player or waiting for that, by key. They are not
     // in audioSettings until the player has them; audioSettingsChanged is for both.
-    QHash<QString, QString> audioPending() const;
+    QHash<QString, QString> audioPending() const { return pendingOf(m_audio); }
+    // The same for the player itself: its name, indicator and display, as far
+    // as it lists them, see refreshPlayerSettings.
+    QList<Setting> playerSettings() const { return m_playerPage.items; }
+    SourcesState playerState() const { return m_playerPage.state; }
+    bool playerBusy() const { return m_playerPage.busy; }
+    QHash<QString, QString> playerPending() const { return pendingOf(m_playerPage); }
 
     // The handlers of these reads run only while context exists, as with
     // QTimer::singleShot(msec, context, functor), and never before the call
@@ -425,7 +434,7 @@ public slots:
     void setSourceSetting(const QString &id, const QString &key, const QString &value);
     // Reads /Settings?id=audio into audioSettings; a failed read keeps the last
     // values. Sends nothing while offline or during a change.
-    void refreshAudio();
+    void refreshAudio() { refresh(m_audio); }
     // Sets one of audioSettings with a POST to the path it has: one of its
     // choices, a step in its range, "<lowest>,<highest>" for a dual-range, ON or
     // OFF, or 1 for a button. Nothing is sent for the value it has or that is
@@ -437,7 +446,19 @@ public slots:
     // then commandFailed when it still is not. A button has no value to check.
     // Without an answer, or a result that cannot be read, those that wait are
     // dropped too.
-    void setAudioSetting(const QString &key, const QString &value);
+    void setAudioSetting(const QString &key, const QString &value)
+    {
+        setSetting(m_audio, key, value);
+    }
+    // The same for /Settings?id=player. A text, as its name, is sent as given:
+    // what it may be is in the setting's pattern, and the player can still
+    // refuse it. Spaces at its ends are the caller's to take off: the player
+    // does (measured), and commandFailed would follow as for another name.
+    void refreshPlayerSettings() { refresh(m_playerPage); }
+    void setPlayerSetting(const QString &key, const QString &value)
+    {
+        setSetting(m_playerPage, key, value);
+    }
     // Sets the mode with this value, one of bluetoothModes, with POST
     // /audiomodes. The value sent is then the current one: a read right after
     // can still give the old one (measured). The inputs are read again. Nothing
@@ -531,6 +552,8 @@ signals:
     void sourceSettingsChanged();
     void audioSettingsChanged();
     void audioBusyChanged();
+    void playerSettingsChanged();
+    void playerBusyChanged();
     // A command request failed; the poll keeps running.
     void commandFailed(const QString &path, const QString &error);
     // A removal was not sent because the queue no longer matched.
@@ -627,10 +650,7 @@ private:
     // Whether a source change may be sent; commandFailed when not.
     bool canChangeSources(const QString &path);
     void setSourcesBusy(bool busy);
-    void readAudio();      // within the limit of one a second
-    void readAudioNow();
-    void onAudioReply(QNetworkReply *reply);
-    struct AudioChange {
+    struct SettingChange {
         QString key;
         QString value;
         QString path;
@@ -638,10 +658,33 @@ private:
         bool reading = false;   // answered; the read of the result is due or runs
         bool readAgain = false; // that is the second one
     };
-    void sendNextAudioChange();
-    void onAudioAnswer(int http, const QByteArray &body);
-    void finishAudioChange(bool resultRead);
-    void setAudioBusy(bool busy);
+    // A page of the player's settings, with the changes to it.
+    struct EditedPage {
+        using Signal = void (Client::*)();
+        EditedPage(const QString &pageId, Signal settingsSignal, Signal busySignal)
+            : id(pageId), changed(settingsSignal), busyChanged(busySignal) { }
+
+        const QString id;
+        const Signal changed;   // items, state or what is pending
+        const Signal busyChanged;
+        QTimer timer;
+        QPointer<QNetworkReply> reply;
+        QList<Setting> items;
+        SourcesState state = SourcesUnread;
+        bool busy = false;
+        SettingChange change;           // the one that runs, without a key for none
+        QList<SettingChange> waiting;   // at most one for each setting
+    };
+    void refresh(EditedPage &page);
+    void readPage(EditedPage &page);    // within the limit of one a second
+    void readPageNow(EditedPage &page);
+    void onPageReply(EditedPage &page, QNetworkReply *reply);
+    static QHash<QString, QString> pendingOf(const EditedPage &page);
+    void setSetting(EditedPage &page, const QString &key, const QString &value);
+    void sendNextChange(EditedPage &page);
+    void onChangeAnswer(EditedPage &page, int http, const QByteArray &body);
+    void finishChange(EditedPage &page, bool resultRead);
+    void setBusy(EditedPage &page, bool busy);
     // Sends a player-given action URL ("/Action?service=…&skip=…") as given.
     void sendAction(const QString &actionUrl);
     // One GET under the per-path interval; the handler gets the body on success.
@@ -706,7 +749,6 @@ private:
     QPointer<QNetworkReply> m_inputsReply;
     QPointer<QNetworkReply> m_captureReply;
     QPointer<QNetworkReply> m_sourceSettingsReply;
-    QPointer<QNetworkReply> m_audioReply;
     bool m_syncWatch = false;
     bool m_statusPolling = true;
     int m_syncBackoffMs = 0;
@@ -718,7 +760,6 @@ private:
     QTimer m_inputsTimer;
     QTimer m_captureTimer;
     QTimer m_sourceSettingsTimer;
-    QTimer m_audioTimer;
     QTimer m_positionTimer;
     int m_backoffMs = 0;
     QHash<QString, Gate> m_gates;       // keyed by path and parameter name
@@ -738,11 +779,10 @@ private:
     QList<Setting> m_sourceSettings;
     SourcesState m_sourceSettingsState = SourcesUnread;
     SourceChange m_sourceChange;   // the one that runs
-    QList<Setting> m_audioSettings;
-    SourcesState m_audioState = SourcesUnread;
-    bool m_audioBusy = false;
-    AudioChange m_audioChange;     // the one that runs, without a key for none
-    QList<AudioChange> m_audioWaiting;   // at most one for each setting
+    EditedPage m_audio { QStringLiteral("audio"), &Client::audioSettingsChanged,
+                         &Client::audioBusyChanged };
+    EditedPage m_playerPage { QStringLiteral("player"), &Client::playerSettingsChanged,
+                              &Client::playerBusyChanged };
     QString m_presetsPrid;
     bool m_presetsCurrent = false;
     bool m_presetMoving = false;

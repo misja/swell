@@ -113,38 +113,15 @@ Page {
                 description: page.player ? page.player.name || page.player.host : ""
             }
 
-            // Not ValueButtons: those cannot show an icon, and have no height
-            // while the page is covered.
-            BackgroundItem {
-                id: nameItem
-
+            SettingValue {
                 visible: page._shown("name")
                 enabled: page._enabled("name")
-                opacity: enabled ? 1.0 : Theme.opacityLow
+                label: page._shown("name") ? page._settings.name.label : ""
+                value: page._shown("name") ? page._settings.name.value : ""
                 onClicked: page._rename()
-
-                Label {
-                    id: nameLabel
-                    x: Theme.horizontalPageMargin
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: nameItem.highlighted ? Theme.highlightColor : Theme.primaryColor
-                    text: page._shown("name") ? page._settings.name.label : ""
-                }
-                Label {
-                    anchors {
-                        left: nameLabel.right
-                        leftMargin: Theme.paddingMedium
-                        right: parent.right
-                        rightMargin: Theme.horizontalPageMargin
-                        verticalCenter: parent.verticalCenter
-                    }
-                    truncationMode: TruncationMode.Fade
-                    textFormat: Text.PlainText
-                    color: Theme.highlightColor
-                    text: page._shown("name") ? page._settings.name.value : ""
-                }
             }
 
+            // As SettingValue, with an image.
             BackgroundItem {
                 id: iconItem
 

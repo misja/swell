@@ -472,6 +472,8 @@ SettingsPage parseSettingsPage(const QByteArray &xml, const QString &id, const Q
             item.description = a.value(QLatin1String("description")).toString();
             item.explanation = a.value(QLatin1String("explanation")).toString();
             item.helpUrl = a.value(QLatin1String("helpUrl")).toString();
+            item.pattern = a.value(QLatin1String("pattern")).toString();
+            item.patternError = a.value(QLatin1String("patternError")).toString();
             item.hideUnavailable = a.value(QLatin1String("hideIfDisabled"))
                     == QLatin1String("true");
             values.insert(name, item.value);

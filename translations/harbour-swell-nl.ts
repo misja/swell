@@ -113,27 +113,27 @@
         <translation>Audio</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AudioPage.qml" line="184"/>
+        <location filename="../qml/pages/AudioPage.qml" line="162"/>
         <source>%1 to %2</source>
         <translation>%1 tot %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AudioPage.qml" line="214"/>
+        <location filename="../qml/pages/AudioPage.qml" line="192"/>
         <source>No audio settings</source>
         <translation>Geen audio-instellingen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AudioPage.qml" line="215"/>
+        <location filename="../qml/pages/AudioPage.qml" line="193"/>
         <source>Player not reachable</source>
         <translation>Speler niet bereikbaar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AudioPage.qml" line="216"/>
+        <location filename="../qml/pages/AudioPage.qml" line="194"/>
         <source>The player could not load this</source>
         <translation>De speler kon dit niet laden</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AudioPage.qml" line="217"/>
+        <location filename="../qml/pages/AudioPage.qml" line="195"/>
         <source>Swell will try again when it is back</source>
         <translation>Swell probeert het opnieuw zodra hij terug is</translation>
     </message>
@@ -404,17 +404,17 @@
         <translation>Er is niets hernoemd.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/InputPage.qml" line="215"/>
+        <location filename="../qml/pages/InputPage.qml" line="192"/>
         <source>Player not reachable</source>
         <translation>Speler niet bereikbaar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/InputPage.qml" line="216"/>
+        <location filename="../qml/pages/InputPage.qml" line="193"/>
         <source>The player could not load this</source>
         <translation>De speler kon dit niet laden</translation>
     </message>
     <message>
-        <location filename="../qml/pages/InputPage.qml" line="218"/>
+        <location filename="../qml/pages/InputPage.qml" line="195"/>
         <source>Swell will try again when it is back</source>
         <translation>Swell probeert het opnieuw zodra hij terug is</translation>
     </message>
@@ -598,6 +598,39 @@
     </message>
 </context>
 <context>
+    <name>PlayerPage</name>
+    <message>
+        <location filename="../qml/pages/PlayerPage.qml" line="57"/>
+        <source>Nothing was renamed.</source>
+        <translation>Er is niets hernoemd.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PlayerPage.qml" line="86"/>
+        <source>Name and display</source>
+        <translation>Naam en display</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PlayerPage.qml" line="127"/>
+        <source>No player settings</source>
+        <translation>Geen spelerinstellingen</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PlayerPage.qml" line="128"/>
+        <source>Player not reachable</source>
+        <translation>Speler niet bereikbaar</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PlayerPage.qml" line="129"/>
+        <source>The player could not load this</source>
+        <translation>De speler kon dit niet laden</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PlayerPage.qml" line="130"/>
+        <source>Swell will try again when it is back</source>
+        <translation>Swell probeert het opnieuw zodra hij terug is</translation>
+    </message>
+</context>
+<context>
     <name>PlayerSettingsPage</name>
     <message>
         <location filename="../qml/pages/PlayerSettingsPage.qml" line="62"/>
@@ -616,77 +649,82 @@
     </message>
     <message>
         <location filename="../qml/pages/PlayerSettingsPage.qml" line="68"/>
+        <source>Name and display</source>
+        <translation>Naam en display</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="74"/>
         <source>Inputs</source>
         <translation>Ingangen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="74"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="80"/>
         <source>Music library</source>
         <translation>Muziekbibliotheek</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="80"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="86"/>
         <source>Audio</source>
         <translation>Audio</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="84"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="90"/>
         <source>Firmware</source>
         <translation>Firmware</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="98"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="104"/>
         <source>Starting update</source>
         <translation>Update wordt gestart</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="100"/>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="111"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="106"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="117"/>
         <source>The player is updating. This takes a few minutes.</source>
         <translation>De speler wordt bijgewerkt. Dat duurt een paar minuten.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="102"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="108"/>
         <source>Restarting</source>
         <translation>Speler herstart</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="104"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="110"/>
         <source>Updated to %1</source>
         <translation>Bijgewerkt naar %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="106"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="112"/>
         <source>The update did not start. Restart Swell to try again.</source>
         <translation>De update is niet gestart. Herstart Swell om het opnieuw te proberen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="108"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="114"/>
         <source>The update did not finish. Restart Swell to try again.</source>
         <translation>De update is niet afgerond. Herstart Swell om het opnieuw te proberen.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="114"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="120"/>
         <source>The update was not started.</source>
         <translation>De update is niet gestart.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="118"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="124"/>
         <source>Firmware %1 is available.</source>
         <translation>Firmware %1 is beschikbaar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="119"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="125"/>
         <source>A firmware update is available.</source>
         <translation>Er is een firmware-update beschikbaar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="122"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="128"/>
         <source>No update found.</source>
         <translation>Geen update gevonden.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PlayerSettingsPage.qml" line="136"/>
+        <location filename="../qml/pages/PlayerSettingsPage.qml" line="142"/>
         <source>Start update</source>
         <translation>Update starten</translation>
     </message>
@@ -918,13 +956,13 @@
 <context>
     <name>RenamePresetDialog</name>
     <message>
-        <location filename="../qml/pages/RenamePresetDialog.qml" line="22"/>
+        <location filename="../qml/pages/RenamePresetDialog.qml" line="34"/>
         <source>Rename</source>
         <translation>Hernoemen</translation>
     </message>
     <message>
-        <location filename="../qml/pages/RenamePresetDialog.qml" line="29"/>
-        <location filename="../qml/pages/RenamePresetDialog.qml" line="30"/>
+        <location filename="../qml/pages/RenamePresetDialog.qml" line="41"/>
+        <location filename="../qml/pages/RenamePresetDialog.qml" line="42"/>
         <source>Name</source>
         <translation>Naam</translation>
     </message>

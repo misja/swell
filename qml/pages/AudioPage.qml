@@ -153,38 +153,16 @@ Page {
                 }
             }
 
-            // Not a ValueButton: it has no height while the page is covered.
-            BackgroundItem {
-                id: limitsItem
-
+            SettingValue {
                 visible: page._shown("volumeLimits")
                 enabled: page._enabled("volumeLimits")
-                opacity: enabled ? 1.0 : Theme.opacityLow
+                label: page._shown("volumeLimits") ? page._settings.volumeLimits.label : ""
+                // The player's label has the unit.
+                value: page._shown("volumeLimits")
+                       ? qsTr("%1 to %2").arg(page._settings.volumeLimits.lowest)
+                         .arg(page._settings.volumeLimits.highest)
+                       : ""
                 onClicked: page._setLimits()
-
-                Label {
-                    id: limitsLabel
-                    x: Theme.horizontalPageMargin
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: limitsItem.highlighted ? Theme.highlightColor : Theme.primaryColor
-                    text: page._shown("volumeLimits") ? page._settings.volumeLimits.label : ""
-                }
-                Label {
-                    anchors {
-                        left: limitsLabel.right
-                        leftMargin: Theme.paddingMedium
-                        right: parent.right
-                        rightMargin: Theme.horizontalPageMargin
-                        verticalCenter: parent.verticalCenter
-                    }
-                    truncationMode: TruncationMode.Fade
-                    color: Theme.highlightColor
-                    // The player's label has the unit.
-                    text: page._shown("volumeLimits")
-                          ? qsTr("%1 to %2").arg(page._settings.volumeLimits.lowest)
-                            .arg(page._settings.volumeLimits.highest)
-                          : ""
-                }
             }
 
             SettingComboBox {
