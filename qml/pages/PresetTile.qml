@@ -35,7 +35,8 @@ GridItem {
         visible: tile._isInput
         color: Theme.rgba(Theme.highlightBackgroundColor, Theme.highlightBackgroundOpacity)
     }
-    Image {
+    // The player's icons for inputs are white.
+    HighlightImage {
         id: inputArt
         visible: tile._isInput
         x: (tile._art - width) / 2
@@ -46,12 +47,15 @@ GridItem {
         asynchronous: true
         sourceSize.width: width
         sourceSize.height: height
+        color: Theme.primaryColor
+        highlighted: tile.highlighted
         source: tile._isInput ? tile._inputImage() || tile.preset.image : ""
     }
     Icon {
         x: (tile._art - width) / 2
         y: (tile._art - height) / 2
         visible: tile._isInput && inputArt.status !== Image.Ready
+        highlighted: tile.highlighted
         source: "image://theme/icon-m-media-radio"
     }
     // Stations, albums and playlists: the cover placeholder.
