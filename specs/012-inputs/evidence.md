@@ -149,7 +149,8 @@ and not reported. MQA pass-through, Guest and Disabled were not on it.
 
 The overview and the library's page were seen on the phone in a later build:
 approved, with the request to set the shares apart from the actions. The headers
-for that came after it.
+for that came after it. In the build with those, the last one, A/V mode and the
+lip-sync delay were changed again, as their code had changed: both worked.
 
 ## Reviews
 

@@ -32,4 +32,4 @@ All settings of an input:
 - [x] Emulator check.
 - [x] The settings page as an overview with rows to "Inputs" and "Music library",
   after trying other forms on the phone; agreed by the maintainer.
-- [ ] Device check of everything above.
+- [x] Device check; what was not tried is in evidence.md.
