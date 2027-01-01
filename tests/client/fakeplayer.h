@@ -109,9 +109,16 @@ public:
     {
         m_postHandlers.insert(path, handler);
     }
+    // Back to a document or a redirect on this path.
+    void stopHandling(const QString &path)
+    {
+        m_handlers.remove(path);
+        m_postHandlers.remove(path);
+    }
     // Delays every answer on this path (invented: a slow player; spec 002 cites
     // an azzurro observation, not a measurement).
     void delay(const QString &path, int ms) { m_delays.insert(path, ms); }
+    void stopDelay(const QString &path) { m_delays.remove(path); }
 
     // Answers this path with an HTTP error status instead of its document.
     void failWith(const QString &path, int status) { m_failures.insert(path, status); }
@@ -274,6 +281,8 @@ private:
         socket->disconnectFromHost();
     }
 
+    // Before m_server, whose sockets still use it when they are deleted.
+    QHash<QTcpSocket *, QByteArray> m_buffers;
     QTcpServer m_server;
     quint16 m_port = 0;
     QElapsedTimer m_clock;
@@ -285,7 +294,6 @@ private:
     QHash<QString, std::function<QByteArray(const QUrlQuery &)>> m_handlers;
     QHash<QString, int> m_delays;
     QHash<QString, std::function<QPair<int, QByteArray>(const QUrlQuery &, const QByteArray &)>> m_postHandlers;
-    QHash<QTcpSocket *, QByteArray> m_buffers;
     QList<Held> m_held;
     QHash<QString, Silenced> m_silences;
     QList<QPointer<QTcpSocket>> m_silent;

@@ -58,7 +58,7 @@ Item {
         }
     }
 
-    // PlayerSettingsPage: the shares (spec 011).
+    // LibraryPage: the shares (spec 011).
     function shares() {
         return _player.shares.map(function(s) { return s.name + "|" + s.userName }).join(" ")
                 + " " + _player.shares.length + " " + _player.sharesRead
@@ -80,6 +80,25 @@ Item {
     }
     function refreshShares() {
         _player.refreshShares()
+        return ""
+    }
+
+    // InputsPage: the inputs and the Bluetooth modes (spec 012).
+    function sources() {
+        return _player.sources.map(function(s) {
+            return [s.id, s.name, s.hidden].join("|")
+        }).join(" ") + " " + (_player.sourcesState === Player.SourcesRead)
+    }
+    function bluetooth() {
+        return _player.bluetoothModes.map(function(m) { return m.value + "|" + m.name }).join(" ")
+                + " " + _player.bluetoothMode + " " + _player.bluetoothExplanation
+    }
+    function refreshSources() {
+        _player.refreshSources()
+        return ""
+    }
+    function hideSource(id) {
+        _player.setSourceHidden(id, true)
         return ""
     }
 

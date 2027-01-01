@@ -221,6 +221,88 @@ struct Inputs {
     QList<Input> items;
 };
 
+// /Settings?id=capture (not in the API; measured, spec 012): every input,
+// also a hidden one, and how Bluetooth behaves.
+struct Source {
+    QString id;             // the id the input has in /RadioBrowse?service=Capture
+    QString name;
+    QString image;
+    // Not in this document; Client takes it from the list of inputs.
+    bool hidden = false;
+
+    bool operator==(const Source &o) const
+    {
+        return id == o.id && name == o.name && image == o.image && hidden == o.hidden;
+    }
+    bool operator!=(const Source &o) const { return !(*this == o); }
+};
+
+struct BluetoothMode {
+    QString value;          // what the player takes, e.g. "1"
+    QString name;           // in the language of the request
+
+    bool operator==(const BluetoothMode &o) const { return value == o.value && name == o.name; }
+    bool operator!=(const BluetoothMode &o) const { return !(*this == o); }
+};
+
+struct CaptureSettings {
+    bool ok = false;
+    QString error;
+
+    QList<Source> sources;
+    // Empty for a player without the setting.
+    QList<BluetoothMode> bluetoothModes;
+    QString bluetoothMode;          // the value of the current one
+    QString bluetoothExplanation;
+};
+
+// /Settings?id=capture-<id> (measured too): what can be set for one input.
+struct SourceChoice {
+    QString value;
+    QString name;           // the icons have none
+    QString image;
+
+    bool operator==(const SourceChoice &o) const
+    {
+        return value == o.value && name == o.name && image == o.image;
+    }
+};
+
+struct SourceSetting {
+    QString key;            // "name", "icon", "lowLatency", ...
+    QString label;          // in the language of the request, as explanation
+    QString type;           // the player's class: "text", "iconlist", "boolean", "range"
+    QString value;          // "ON" or "OFF" for a boolean
+    QString explanation;
+    QString helpUrl;
+    QList<SourceChoice> choices;
+    bool ranged = false;    // the next four hold
+    int minimum = 0;
+    int maximum = 0;
+    int step = 1;
+    QString unit;
+    // Whether the settings it depends on have the value it needs, and whether
+    // it is to be hidden when they do not.
+    bool available = true;
+    bool hideUnavailable = false;
+
+    bool operator==(const SourceSetting &o) const
+    {
+        return key == o.key && label == o.label && type == o.type && value == o.value
+                && explanation == o.explanation && helpUrl == o.helpUrl && choices == o.choices
+                && ranged == o.ranged && minimum == o.minimum && maximum == o.maximum
+                && step == o.step && unit == o.unit && available == o.available
+                && hideUnavailable == o.hideUnavailable;
+    }
+};
+
+struct SourceSettings {
+    bool ok = false;
+    QString error;
+
+    QList<SourceSetting> items;     // in the player's order
+};
+
 // /Playlist (section 5.1): either the status form (length/id only) or a
 // window of songs from ?start=&end=. A song's position is its queue index.
 struct QueueEntry {
@@ -288,6 +370,9 @@ Browse parseBrowse(const QByteArray &xml);
 Playlist parsePlaylist(const QByteArray &xml);
 Presets parsePresets(const QByteArray &xml);
 Inputs parseCaptureInputs(const QByteArray &xml);
+CaptureSettings parseCaptureSettings(const QByteArray &xml);
+// Fails when the document is not about the source id.
+SourceSettings parseSourceSettings(const QByteArray &xml, const QString &id);
 SyncStatus parseSyncStatus(const QByteArray &xml);
 GroupAdd parseGroupAdd(const QByteArray &xml);
 VolumeReply parseVolume(const QByteArray &xml);

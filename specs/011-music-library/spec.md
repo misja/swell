@@ -135,11 +135,12 @@ one and reindexing after files changed need the official app.
 
 - `QmlPlayer` gives the shares to QML as a list of maps, as it does the
   presets.
-- `PlayerSettingsPage` gets a "Music library" section between Player and
-  Firmware:
-  - one row per share, showing its name; long press → "Remove";
-  - without shares: "No network shares";
-  - "Add network share", opening the dialog;
+- `LibraryPage`, opened from `PlayerSettingsPage` (spec 012; until then a
+  section of that page):
+  - under "Network shares", once the list was read, one row per share, showing
+    its name; tap or long press → "Remove"; without shares "No network shares";
+  - under "Actions" (Jolla's word, from its ambience settings) "Add network
+    share", opening the dialog, and
   - "Reindex"; while the player indexes, "Indexing" instead, so a second one
     cannot be started from here. This also holds when the indexing already
     ran before Swell opened, or was started by another app.
@@ -159,16 +160,16 @@ one and reindexing after files changed need the official app.
 - The dialog and the remorse keep the player they were opened for. If it is no
   longer the current one, nothing is sent and a notice says so, as on
   `PresetsPage`.
-- The settings page keeps the computer, folder and user name last sent, and
+- The library page keeps the computer, folder and user name last sent, and
   gives them to the dialog when it opens again. They are cleared by
   `shareAdded` and when the current player changes, and go with the page.
-- `shareAdded` → notice "Share added", on the settings page. A failed add
+- `shareAdded` → notice "Share added", on the library page. A failed add
   says that the share is already in the list, that the player did not answer,
   or to check the share and password: the player answers a wrong computer,
   folder or password alike. Other failures show the usual fixed notice.
-- The section is hidden while the shown player is a secondary: its `/Status`
-  is a copy of its primary's. Usually Swell has switched to the primary by
-  then, and the section shows the primary's shares.
+- The way to the page is hidden while the shown player is a secondary: its
+  `/Status` is a copy of its primary's. An open page closes; where Swell knows
+  the primary, the settings page is then the primary's.
 - Own additions, named: two fields instead of the player's one, so nobody
   types backslashes on a phone keyboard; "already in the list" recognised by the
   player's text, as nothing else tells it apart.
@@ -180,6 +181,7 @@ one and reindexing after files changed need the official app.
 | --- | --- | --- |
 | Page opened, player switched or back online | `/cp/Shares` | the shares, or "No network shares" |
 | List cannot be read | `/cp/Shares` | the last list; never read: no list and no "No network shares" |
+| Offline, never read | nothing | "Player not reachable" |
 | Share added | `/cp/AddShare` | notice; the list read again; "Indexing" |
 | Dialog cancelled | nothing | unchanged |
 | Add refused by the player | `/cp/AddShare` | notice to check the share and password; the list read again; the dialog opens filled in, without the password |
@@ -202,7 +204,7 @@ one and reindexing after files changed need the official app.
 | Reindex fails | `/Reindex` | failure notice |
 | Reindex done before a status shows it, or without shares | `/Reindex` | nothing changes |
 | Indexing started elsewhere | nothing | "Indexing" once `/Status` says so |
-| Player joins a group as secondary | nothing | the primary's shares, or no section when the primary is unknown |
+| Player joins a group as secondary | nothing | the page closes, and a running remorse is carried out at once; the settings page is the primary's, or has no way to the library when the primary is unknown |
 
 Library pages that are open are not read again when indexing ends.
 
@@ -211,7 +213,7 @@ Library pages that are open are not read again when indexing ends.
 - Not measured: how long an add takes when the computer is switched off (the
   deadline is the usual 10 s; the list is read again after it).
 - Players with other firmware or without a library: whether `/cp/Shares`
-  exists there. Without an answer the section shows no list.
+  exists there. Without an answer the page shows no list.
 
 ## Out of scope
 

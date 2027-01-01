@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "xml.h"
 
+#include <QHash>
 #include <QXmlStreamReader>
 
 namespace BluOS {
@@ -368,6 +369,132 @@ Inputs parseCaptureInputs(const QByteArray &xml)
     return inputs;
 }
 
+CaptureSettings parseCaptureSettings(const QByteArray &xml)
+{
+    CaptureSettings s;
+    QXmlStreamReader reader(xml);
+    if (!enterRoot(reader, "settings", &s.error))
+        return s;
+    const QString page = QStringLiteral("capture");
+    const QString prefix = page + QLatin1Char('-');
+    while (reader.readNextStartElement()) {
+        const QString group = reader.attributes().value(QLatin1String("id")).toString();
+        if (reader.name() != QLatin1String("menuGroup") || group != page) {
+            reader.skipCurrentElement();
+            continue;
+        }
+        while (reader.readNextStartElement()) {
+            const QXmlStreamAttributes a = reader.attributes();
+            const QString id = a.value(QLatin1String("id")).toString();
+            if (reader.name() == QLatin1String("menuGroup") && id.startsWith(prefix)) {
+                Source source;
+                source.id = id.mid(prefix.size());
+                source.name = a.value(QLatin1String("displayName")).toString();
+                source.image = a.value(QLatin1String("icon")).toString();
+                s.sources.append(source);
+            } else if (reader.name() == QLatin1String("setting")
+                       && id == QLatin1String("bluetoothAutoplay")) {
+                s.bluetoothMode = a.value(QLatin1String("value")).toString();
+                s.bluetoothExplanation = a.value(QLatin1String("explanation")).toString();
+                while (reader.readNextStartElement()) {
+                    if (reader.name() == QLatin1String("value")) {
+                        const QXmlStreamAttributes v = reader.attributes();
+                        BluetoothMode mode;
+                        mode.value = v.value(QLatin1String("name")).toString();
+                        mode.name = v.value(QLatin1String("displayName")).toString();
+                        s.bluetoothModes.append(mode);
+                    }
+                    reader.skipCurrentElement();
+                }
+                continue;   // the setting is read to its end
+            }
+            reader.skipCurrentElement();
+        }
+    }
+    s.ok = finish(reader, &s.error);
+    return s;
+}
+
+SourceSettings parseSourceSettings(const QByteArray &xml, const QString &id)
+{
+    SourceSettings s;
+    QXmlStreamReader reader(xml);
+    if (!enterRoot(reader, "settings", &s.error))
+        return s;
+    const QString page = QStringLiteral("capture-") + id;
+    const QString prefix = page + QLatin1Char('-');
+    bool found = false;
+    QHash<QString, QString> values;
+    QList<QHash<QString, QString>> needed;   // of each item
+    while (reader.readNextStartElement()) {
+        if (reader.name() != QLatin1String("menuGroup")
+                || reader.attributes().value(QLatin1String("id")) != page) {
+            reader.skipCurrentElement();
+            continue;
+        }
+        found = true;
+        while (reader.readNextStartElement()) {
+            const QXmlStreamAttributes a = reader.attributes();
+            const QString name = a.value(QLatin1String("name")).toString();
+            if (reader.name() != QLatin1String("setting") || !name.startsWith(prefix)) {
+                reader.skipCurrentElement();
+                continue;
+            }
+            SourceSetting item;
+            item.key = name.mid(prefix.size());
+            item.label = a.value(QLatin1String("displayName")).toString();
+            item.type = a.value(QLatin1String("class")).toString();
+            item.value = a.value(QLatin1String("value")).toString();
+            item.explanation = a.value(QLatin1String("explanation")).toString();
+            item.helpUrl = a.value(QLatin1String("helpUrl")).toString();
+            item.hideUnavailable = a.value(QLatin1String("hideIfDisabled"))
+                    == QLatin1String("true");
+            values.insert(name, item.value);
+            QHash<QString, QString> needs;
+            while (reader.readNextStartElement()) {
+                const QXmlStreamAttributes v = reader.attributes();
+                if (reader.name() == QLatin1String("dependsOn")) {
+                    needs.insert(v.value(QLatin1String("name")).toString(),
+                                 v.value(QLatin1String("value")).toString());
+                } else if (reader.name() == QLatin1String("value")
+                           && item.type == QLatin1String("range")) {
+                    bool low = false;
+                    bool high = false;
+                    bool step = false;
+                    item.minimum = v.value(QLatin1String("min")).toInt(&low);
+                    item.maximum = v.value(QLatin1String("max")).toInt(&high);
+                    item.step = v.value(QLatin1String("step")).toInt(&step);
+                    item.unit = v.value(QLatin1String("units")).toString();
+                    item.ranged = low && high && step && item.step > 0
+                            && item.minimum < item.maximum;
+                } else if (reader.name() == QLatin1String("value")) {
+                    SourceChoice choice;
+                    choice.value = v.value(QLatin1String("name")).toString();
+                    choice.name = v.value(QLatin1String("displayName")).toString();
+                    choice.image = v.value(QLatin1String("icon")).toString();
+                    item.choices.append(choice);
+                }
+                reader.skipCurrentElement();
+            }
+            s.items.append(item);
+            needed.append(needs);
+        }
+    }
+    // A setting can depend on one further down.
+    for (int i = 0; i < s.items.size(); ++i) {
+        const QHash<QString, QString> &needs = needed.at(i);
+        for (auto it = needs.cbegin(); it != needs.cend(); ++it) {
+            if (values.value(it.key()) != it.value())
+                s.items[i].available = false;
+        }
+    }
+    s.ok = finish(reader, &s.error);
+    if (s.ok && !found) {
+        s.ok = false;
+        s.error = QStringLiteral("not the settings of this input");
+    }
+    return s;
+}
 
 GroupAdd parseGroupAdd(const QByteArray &xml)
 {

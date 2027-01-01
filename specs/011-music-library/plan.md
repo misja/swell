@@ -12,7 +12,8 @@ Written on 2026-12-29 after the build, from the spec's Scope.
   - `postForm`, a POST that follows no redirect; `own`, taken out of
     `request`, for the ownership and deadline of both.
 - `src/qmlplayer`: `shares` as a list of maps.
-- `qml/pages/PlayerSettingsPage.qml`: the "Music library" section.
+- `qml/pages/LibraryPage.qml`: the shares and reindexing. Until spec 012 a
+  section of `PlayerSettingsPage.qml`.
 - `qml/pages/AddShareDialog.qml`: the form.
 - `qml/harbour-swell.qml`: the notices of a failed add.
 - `translations/`: the new strings, in Jolla's terms where they exist.

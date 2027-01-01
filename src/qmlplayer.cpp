@@ -11,6 +11,9 @@ QmlPlayer::QmlPlayer(QNetworkAccessManager *nam, const QString &host, int port, 
     connect(this, &BluOS::Client::presetsChanged, this, &QmlPlayer::updatePresets);
     connect(this, &BluOS::Client::inputsChanged, this, &QmlPlayer::updateInputs);
     connect(this, &BluOS::Client::sharesChanged, this, &QmlPlayer::updateShares);
+    connect(this, &BluOS::Client::sourcesChanged, this, &QmlPlayer::updateSources);
+    connect(this, &BluOS::Client::bluetoothModesChanged, this, &QmlPlayer::updateBluetoothModes);
+    connect(this, &BluOS::Client::sourceSettingsChanged, this, &QmlPlayer::updateSourceSettings);
 }
 
 void QmlPlayer::updatePresets()
@@ -56,6 +59,74 @@ void QmlPlayer::updateShares()
     }
     m_qmlShares = list;
     emit qmlSharesChanged();
+}
+
+void QmlPlayer::updateSources()
+{
+    QVariantList list;
+    for (const BluOS::Source &s : sources()) {
+        QVariantMap item;
+        item.insert(QStringLiteral("id"), s.id);
+        item.insert(QStringLiteral("name"), s.name);
+        item.insert(QStringLiteral("image"), resolveImage(s.image));
+        item.insert(QStringLiteral("hidden"), s.hidden);
+        list.append(item);
+    }
+    m_qmlSources = list;
+    emit qmlSourcesChanged();
+}
+
+void QmlPlayer::updateBluetoothModes()
+{
+    QVariantList list;
+    for (const BluOS::BluetoothMode &m : bluetoothModes()) {
+        QVariantMap item;
+        item.insert(QStringLiteral("value"), m.value);
+        item.insert(QStringLiteral("name"), m.name);
+        list.append(item);
+    }
+    m_qmlBluetoothModes = list;
+    emit qmlBluetoothModesChanged();
+}
+
+void QmlPlayer::updateSourceSettings()
+{
+    QVariantMap settings;
+    for (const BluOS::SourceSetting &s : sourceSettings()) {
+        QVariantList choices;
+        for (const BluOS::SourceChoice &c : s.choices) {
+            QVariantMap choice;
+            choice.insert(QStringLiteral("value"), c.value);
+            choice.insert(QStringLiteral("image"), resolveImage(c.image));
+            choices.append(choice);
+        }
+        QVariantMap item;
+        item.insert(QStringLiteral("label"), s.label);
+        if (s.type == QLatin1String("boolean"))
+            item.insert(QStringLiteral("value"), s.value == QLatin1String("ON"));
+        else if (s.ranged)
+            item.insert(QStringLiteral("value"), s.value.toInt());
+        else
+            item.insert(QStringLiteral("value"), s.value);
+        item.insert(QStringLiteral("explanation"), s.explanation);
+        item.insert(QStringLiteral("available"), s.available);
+        item.insert(QStringLiteral("hidden"), !s.available && s.hideUnavailable);
+        item.insert(QStringLiteral("choices"), choices);
+        if (s.ranged) {
+            item.insert(QStringLiteral("minimum"), s.minimum);
+            item.insert(QStringLiteral("maximum"), s.maximum);
+            item.insert(QStringLiteral("step"), s.step);
+            item.insert(QStringLiteral("unit"), s.unit);
+        }
+        settings.insert(s.key, item);
+    }
+    m_qmlSourceSettings = settings;
+    emit qmlSourceSettingsChanged();
+}
+
+void QmlPlayer::switchSourceSetting(const QString &id, const QString &key, bool on)
+{
+    setSourceSetting(id, key, on ? QStringLiteral("ON") : QStringLiteral("OFF"));
 }
 
 BluOS::Client *QmlPlayerModel::newClient(QNetworkAccessManager *nam, const QString &host, int port,

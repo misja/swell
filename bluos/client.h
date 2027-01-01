@@ -73,6 +73,18 @@ class Client : public QObject
     Q_PROPERTY(bool sharesRead READ sharesRead NOTIFY sharesChanged)
     // An add, a remove or a reindex request is in flight; no other starts then.
     Q_PROPERTY(bool sharesBusy READ sharesBusy NOTIFY sharesBusyChanged)
+    // Whether sources and the Bluetooth modes were read (spec 012).
+    Q_PROPERTY(SourcesState sourcesState READ sourcesState NOTIFY sourcesChanged)
+    // A change to them runs, for a source until its result was read; no other
+    // starts then.
+    Q_PROPERTY(bool sourcesBusy READ sourcesBusy NOTIFY sourcesBusyChanged)
+    // The value of the current mode, and the player's text on all of them.
+    Q_PROPERTY(QString bluetoothMode READ bluetoothMode NOTIFY bluetoothModeChanged)
+    Q_PROPERTY(QString bluetoothExplanation READ bluetoothExplanation NOTIFY bluetoothModesChanged)
+    // The input whose settings were last asked for, and whether they were read.
+    Q_PROPERTY(QString sourceSettingsId READ sourceSettingsId NOTIFY sourceSettingsChanged)
+    Q_PROPERTY(SourcesState sourceSettingsState READ sourceSettingsState
+               NOTIFY sourceSettingsChanged)
     Q_PROPERTY(GroupRole groupRole READ groupRole NOTIFY syncStatusChanged)
     Q_PROPERTY(QString groupName READ groupName NOTIFY syncStatusChanged)
     Q_PROPERTY(bool primaryReconnecting READ primaryReconnecting NOTIFY syncStatusChanged)
@@ -134,6 +146,13 @@ public:
         ShareNoAnswer    // or offline, then not sent; otherwise it may have been added
     };
     Q_ENUM(ShareError)
+
+    enum SourcesState {
+        SourcesUnread,
+        SourcesRead,     // also when a later read failed: the last ones stay
+        SourcesFailed    // never read, and the last read failed
+    };
+    Q_ENUM(SourcesState)
 
     struct Timing {
         int pollTimeoutSecs = 100;   // API 2.1: recommended 100 s, never below 10 s
@@ -276,6 +295,19 @@ public:
     QList<Share> shares() const { return m_shares; }
     bool sharesRead() const { return m_sharesRead; }
     bool sharesBusy() const { return m_sharesBusy; }
+    // Every input, also the hidden ones, as the player's settings list them;
+    // hidden is whether inputs() lacks it. Images as given, see resolveImage.
+    QList<Source> sources() const { return m_sources; }
+    SourcesState sourcesState() const { return m_sourcesState; }
+    bool sourcesBusy() const { return m_sourcesBusy; }
+    // Empty for a player without the setting.
+    QList<BluetoothMode> bluetoothModes() const { return m_capture.bluetoothModes; }
+    QString bluetoothMode() const { return m_capture.bluetoothMode; }
+    QString bluetoothExplanation() const { return m_capture.bluetoothExplanation; }
+    // What the player lets set for the input sourceSettingsId(), see readSource.
+    QList<SourceSetting> sourceSettings() const { return m_sourceSettings; }
+    QString sourceSettingsId() const { return m_sourceSettingsId; }
+    SourcesState sourceSettingsState() const { return m_sourceSettingsState; }
 
     // The handlers of these reads run only while context exists, as with
     // QTimer::singleShot(msec, context, functor), and never before the call
@@ -354,7 +386,37 @@ public slots:
     // the list with that preset at toId and as many presets is
     // commandFailed. The list follows from the prid change.
     void movePreset(int fromId, int toId, const QString &prid);
+    // Sends nothing while a read is under way, or during a change to a source
+    // or the Bluetooth mode, after which the inputs are read again.
     void refreshInputs();
+    // The settings of inputs and the Bluetooth mode are not in the API; the
+    // requests are the ones the player's own settings describe, as measured
+    // (spec 012).
+    // Reads /Settings?id=capture and the inputs; a failed read keeps the last
+    // values. Sends nothing while offline or during a change.
+    void refreshSources();
+    // Hides or shows the source id, one of sources, with POST /setting, and
+    // reads the inputs again: commandFailed when they do not show the change.
+    // This and setBluetoothMode run one at a time, only while online and once
+    // the sources are read; otherwise nothing is sent and commandFailed follows.
+    void setSourceHidden(const QString &id, bool hidden);
+    // Reads /Settings?id=capture-<id> of one of sources into sourceSettings,
+    // which are empty until then, or keep the last values of the same input.
+    // Fails at once for an id that is not there. Sends nothing while offline,
+    // during a change or before the sources are read.
+    void readSource(const QString &id);
+    // Sets one of sourceSettings, under the rules of setSourceHidden, to one of
+    // its choices, to a step in its range, to ON or OFF, or to any text. Reads
+    // them again: commandFailed when they do not show the value. Then the
+    // inputs are read, which have the name and the icon too. For a name they
+    // tell that the player took it, not that it keeps it: about a second later
+    // it changes some characters (measured), which are the caller's to avoid.
+    void setSourceSetting(const QString &id, const QString &key, const QString &value);
+    // Sets the mode with this value, one of bluetoothModes, with POST
+    // /audiomodes. The value sent is then the current one: a read right after
+    // can still give the old one (measured). The inputs are read again. Nothing
+    // is sent for the current one.
+    void setBluetoothMode(const QString &value);
     void playQueueEntry(int position);
     // Removes the entry at position, but only if the player confirms that the
     // queue is still pid and the entry there is still identity. Removals run
@@ -436,6 +498,11 @@ signals:
     void presetsChanged();
     void presetsVersionChanged();
     void inputsChanged();
+    void sourcesChanged();
+    void sourcesBusyChanged();
+    void bluetoothModesChanged();
+    void bluetoothModeChanged();
+    void sourceSettingsChanged();
     // A command request failed; the poll keeps running.
     void commandFailed(const QString &path, const QString &error);
     // A removal was not sent because the queue no longer matched.
@@ -502,6 +569,35 @@ private:
     // Whether a share change may be sent; commandFailed when not.
     bool canChangeShares(const QString &path);
     void setSharesBusy(bool busy);
+    void readInputs();
+    void onInputsReply(QNetworkReply *reply);
+    void readCaptureSettings();
+    void onCaptureSettingsReply(QNetworkReply *reply);
+    // Ends the reads of the inputs and sources, also one that waits.
+    void updateSources(bool readFailed);
+    void readSourceSettings();
+    void onSourceSettingsReply(QNetworkReply *reply);
+    struct SourceChange {
+        enum Kind { None, Hide, Set };
+        Kind kind = None;
+        QString id;
+        bool hidden = false;   // Hide
+        QString key;           // Set
+        QString value;         // Set
+        QString error;         // empty when the player accepted it
+        // Answered; the read that shows the result is due or runs: of the
+        // inputs for Hide, of the input's settings for Set.
+        bool reading = false;
+    };
+    void sendSourceChange(const SourceChange &change);
+    bool readsResultOf(SourceChange::Kind kind) const
+    {
+        return m_sourceChange.reading && m_sourceChange.kind == kind;
+    }
+    void finishSourceChange(bool resultRead);
+    // Whether a source change may be sent; commandFailed when not.
+    bool canChangeSources(const QString &path);
+    void setSourcesBusy(bool busy);
     // Sends a player-given action URL ("/Action?service=…&skip=…") as given.
     void sendAction(const QString &actionUrl);
     // One GET under the per-path interval; the handler gets the body on success.
@@ -563,6 +659,9 @@ private:
     QPointer<QNetworkReply> m_syncReply;
     QPointer<QNetworkReply> m_syncWatchReply;
     QPointer<QNetworkReply> m_sharesReply;
+    QPointer<QNetworkReply> m_inputsReply;
+    QPointer<QNetworkReply> m_captureReply;
+    QPointer<QNetworkReply> m_sourceSettingsReply;
     bool m_syncWatch = false;
     bool m_statusPolling = true;
     int m_syncBackoffMs = 0;
@@ -571,6 +670,9 @@ private:
     bool m_groupBusy = false;
     QTimer m_pollTimer;
     QTimer m_sharesTimer;
+    QTimer m_inputsTimer;
+    QTimer m_captureTimer;
+    QTimer m_sourceSettingsTimer;
     QTimer m_positionTimer;
     int m_backoffMs = 0;
     QHash<QString, Gate> m_gates;       // keyed by path and parameter name
@@ -582,12 +684,19 @@ private:
     QList<Share> m_shares;
     bool m_sharesRead = false;
     bool m_sharesBusy = false;
+    CaptureSettings m_capture;
+    QList<Source> m_sources;
+    SourcesState m_sourcesState = SourcesUnread;
+    bool m_sourcesBusy = false;
+    QString m_sourceSettingsId;
+    QList<SourceSetting> m_sourceSettings;
+    SourcesState m_sourceSettingsState = SourcesUnread;
+    SourceChange m_sourceChange;   // the one that runs
     QString m_presetsPrid;
     bool m_presetsCurrent = false;
     bool m_presetMoving = false;
     QString m_notifiedPresetsPrid;
     bool m_presetsLoading = false;
-    bool m_inputsLoading = false;
     QueueModel *m_queue;
     struct Removal {
         int position;

@@ -7,7 +7,7 @@ CONFIG += testcase console
 CONFIG -= app_bundle
 include(../../bluos/bluos.pri)
 INCLUDEPATH += ../../src ../client
-HEADERS += ../client/fakeplayer.h ../../src/qmlplayer.h ../../src/qmlbrowsemodel.h \
+HEADERS += ../client/fakeplayer.h ../client/fakehousehold.h ../../src/qmlplayer.h ../../src/qmlbrowsemodel.h \
            ../../src/playerlistmodel.h
 SOURCES += tst_qmlruntime.cpp ../../src/registration.cpp ../../src/qmlplayer.cpp \
            ../../src/qmlbrowsemodel.cpp ../../src/playerlistmodel.cpp

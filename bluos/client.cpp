@@ -56,6 +56,15 @@ Client::Client(QNetworkAccessManager *nam, const QString &host, int port, QObjec
     m_sharesTimer.setSingleShot(true);
     m_sharesTimer.setTimerType(Qt::PreciseTimer);
     connect(&m_sharesTimer, &QTimer::timeout, this, &Client::refreshShares);
+    m_inputsTimer.setSingleShot(true);
+    m_inputsTimer.setTimerType(Qt::PreciseTimer);
+    connect(&m_inputsTimer, &QTimer::timeout, this, &Client::readInputs);
+    m_captureTimer.setSingleShot(true);
+    m_captureTimer.setTimerType(Qt::PreciseTimer);
+    connect(&m_captureTimer, &QTimer::timeout, this, &Client::readCaptureSettings);
+    m_sourceSettingsTimer.setSingleShot(true);
+    m_sourceSettingsTimer.setTimerType(Qt::PreciseTimer);
+    connect(&m_sourceSettingsTimer, &QTimer::timeout, this, &Client::readSourceSettings);
     m_positionTimer.setInterval(1000);
     connect(&m_positionTimer, &QTimer::timeout, this, &Client::positionChanged);
     connect(&m_upgradeTimer, &QTimer::timeout, this, &Client::checkUpgrade);
@@ -149,6 +158,17 @@ void Client::setStatusPolling(bool polling)
     }
 }
 
+// Ends a read that waits or runs, without handling a reply.
+static void cancelRead(QTimer &timer, QPointer<QNetworkReply> &current)
+{
+    timer.stop();
+    // Cleared first: abort() finishes the reply at once.
+    QNetworkReply *reply = current;
+    current = nullptr;
+    if (reply)
+        reply->abort();
+}
+
 void Client::stop()
 {
     cancelUpgradeStart();
@@ -166,6 +186,15 @@ void Client::stop()
     m_sharesTimer.stop();
     if (m_sharesReply)
         m_sharesReply->abort();
+    // A change whose result is being read ends here; one still at the player
+    // ends with its answer.
+    cancelRead(m_inputsTimer, m_inputsReply);
+    cancelRead(m_captureTimer, m_captureReply);
+    cancelRead(m_sourceSettingsTimer, m_sourceSettingsReply);
+    if (m_sourceChange.reading) {
+        m_sourceChange = SourceChange();
+        setSourcesBusy(false);
+    }
     m_pendingAdds.clear();
     for (Gate &gate : m_gates) {
         if (gate.timer)
@@ -556,22 +585,344 @@ void Client::addPreset(const QString &encodedUrl, const QString &name, const QSt
 
 void Client::refreshInputs()
 {
-    if (!m_running || m_inputsLoading)
+    if (!m_running || m_sourcesBusy || m_inputsReply || m_inputsTimer.isActive())
         return;
-    m_inputsLoading = true;
-    QUrlQuery query;
-    query.addQueryItem(QStringLiteral("service"), QStringLiteral("Capture"));
-    fetch(QStringLiteral("/RadioBrowse"), encoded(query), [this](const QByteArray &body) {
-        m_inputsLoading = false;
-        const Inputs inputs = parseCaptureInputs(body);
-        if (!inputs.ok)
-            return;
+    readInputs();
+}
+
+void Client::readInputs()
+{
+    const QString path = QStringLiteral("/RadioBrowse");
+    const int wait = msUntilAllowed(path);
+    if (wait > 0) {
+        m_inputsTimer.start(wait);
+        return;
+    }
+    QNetworkReply *reply = get(path, QStringLiteral("service=Capture"), m_timing.commandTimeoutMs);
+    m_inputsReply = reply;
+    connect(reply, &QNetworkReply::finished, this, [this, reply]() { onInputsReply(reply); });
+}
+
+void Client::onInputsReply(QNetworkReply *reply)
+{
+    reply->deleteLater();
+    if (reply != m_inputsReply)
+        return;   // cancelled
+    m_inputsReply = nullptr;
+    Inputs inputs;
+    if (reply->error() == QNetworkReply::NoError)
+        inputs = parseCaptureInputs(reply->readAll());
+    if (inputs.ok) {
         m_inputsFetched = true;
         if (inputs.items != m_inputs) {
             m_inputs = inputs.items;
             emit inputsChanged();
         }
+    }
+    updateSources(!inputs.ok);
+    if (readsResultOf(SourceChange::Hide))
+        finishSourceChange(inputs.ok);
+}
+
+void Client::refreshSources()
+{
+    if (!m_running || !online() || m_sourcesBusy)
+        return;
+    if (m_sourcesState == SourcesFailed) {
+        m_sourcesState = SourcesUnread;
+        emit sourcesChanged();
+    }
+    refreshInputs();
+    if (!m_captureReply && !m_captureTimer.isActive())
+        readCaptureSettings();
+}
+
+void Client::readCaptureSettings()
+{
+    const QString path = QStringLiteral("/Settings");
+    const int wait = msUntilAllowed(path);
+    if (wait > 0) {
+        m_captureTimer.start(wait);
+        return;
+    }
+    QNetworkReply *reply = get(path, QStringLiteral("id=capture"), m_timing.commandTimeoutMs);
+    m_captureReply = reply;
+    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+        onCaptureSettingsReply(reply);
     });
+}
+
+void Client::onCaptureSettingsReply(QNetworkReply *reply)
+{
+    reply->deleteLater();
+    if (reply != m_captureReply)
+        return;   // cancelled
+    m_captureReply = nullptr;
+    CaptureSettings capture;
+    if (reply->error() == QNetworkReply::NoError)
+        capture = parseCaptureSettings(reply->readAll());
+    if (capture.ok) {
+        const CaptureSettings last = m_capture;
+        m_capture = capture;
+        if (capture.bluetoothModes != last.bluetoothModes
+                || capture.bluetoothExplanation != last.bluetoothExplanation)
+            emit bluetoothModesChanged();
+        if (capture.bluetoothMode != last.bluetoothMode)
+            emit bluetoothModeChanged();
+    }
+    updateSources(!capture.ok);
+}
+
+void Client::updateSources(bool readFailed)
+{
+    QList<Source> sources = m_sources;
+    SourcesState state = m_sourcesState;
+    if (m_capture.ok && m_inputsFetched) {
+        state = SourcesRead;
+        sources = m_capture.sources;
+        for (Source &source : sources) {
+            source.hidden = std::none_of(m_inputs.cbegin(), m_inputs.cend(),
+                                         [&source](const Input &in) { return in.id == source.id; });
+        }
+    } else if (readFailed) {
+        state = SourcesFailed;
+    }
+    if (sources == m_sources && state == m_sourcesState)
+        return;
+    m_sources = sources;
+    m_sourcesState = state;
+    emit sourcesChanged();
+}
+
+void Client::setSourceHidden(const QString &id, bool hidden)
+{
+    SourceChange change;
+    change.kind = SourceChange::Hide;
+    change.id = id;
+    change.hidden = hidden;
+    sendSourceChange(change);
+}
+
+void Client::readSource(const QString &id)
+{
+    if (!m_running || !online() || m_sourcesBusy || m_sourcesState != SourcesRead)
+        return;
+    const bool known = std::any_of(m_sources.cbegin(), m_sources.cend(),
+                                   [&id](const Source &s) { return s.id == id; });
+    if (id != m_sourceSettingsId || m_sourceSettingsState == SourcesFailed || !known) {
+        cancelRead(m_sourceSettingsTimer, m_sourceSettingsReply);
+        m_sourceSettingsId = id;
+        m_sourceSettings.clear();
+        m_sourceSettingsState = known ? SourcesUnread : SourcesFailed;
+        emit sourceSettingsChanged();
+    }
+    if (known && !m_sourceSettingsReply && !m_sourceSettingsTimer.isActive())
+        readSourceSettings();
+}
+
+void Client::readSourceSettings()
+{
+    const QString path = QStringLiteral("/Settings");
+    const int wait = msUntilAllowed(path);
+    if (wait > 0) {
+        m_sourceSettingsTimer.start(wait);
+        return;
+    }
+    const QString query = QStringLiteral("id=capture-")
+            + QString::fromLatin1(QUrl::toPercentEncoding(m_sourceSettingsId));
+    QNetworkReply *reply = get(path, query, m_timing.commandTimeoutMs);
+    m_sourceSettingsReply = reply;
+    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+        onSourceSettingsReply(reply);
+    });
+}
+
+void Client::onSourceSettingsReply(QNetworkReply *reply)
+{
+    reply->deleteLater();
+    if (reply != m_sourceSettingsReply)
+        return;   // cancelled
+    m_sourceSettingsReply = nullptr;
+    SourceSettings settings;
+    if (reply->error() == QNetworkReply::NoError)
+        settings = parseSourceSettings(reply->readAll(), m_sourceSettingsId);
+    if (settings.ok && (m_sourceSettingsState != SourcesRead
+                        || settings.items != m_sourceSettings)) {
+        m_sourceSettings = settings.items;
+        m_sourceSettingsState = SourcesRead;
+        emit sourceSettingsChanged();
+    } else if (!settings.ok && m_sourceSettingsState == SourcesUnread) {
+        m_sourceSettingsState = SourcesFailed;
+        emit sourceSettingsChanged();
+    }
+    if (readsResultOf(SourceChange::Set))
+        finishSourceChange(settings.ok);
+}
+
+// Whether the player offers this value for this setting now.
+static bool accepts(const SourceSetting &setting, const QString &value)
+{
+    if (!setting.available)
+        return false;
+    if (setting.type == QLatin1String("text"))
+        return true;
+    if (setting.type == QLatin1String("boolean"))
+        return value == QLatin1String("ON") || value == QLatin1String("OFF");
+    if (setting.ranged) {
+        bool ok = false;
+        const int number = value.toInt(&ok);
+        return ok && number >= setting.minimum && number <= setting.maximum
+                && (number - setting.minimum) % setting.step == 0;
+    }
+    return std::any_of(setting.choices.cbegin(), setting.choices.cend(),
+                       [&value](const SourceChoice &c) { return c.value == value; });
+}
+
+void Client::setSourceSetting(const QString &id, const QString &key, const QString &value)
+{
+    const QString path = QStringLiteral("/setting");
+    if (!canChangeSources(path))
+        return;
+    if (id != m_sourceSettingsId
+            || std::none_of(m_sourceSettings.cbegin(), m_sourceSettings.cend(),
+                            [&key, &value](const SourceSetting &s) {
+                return s.key == key && accepts(s, value);
+            })) {
+        emit commandFailed(path, QStringLiteral("unknown setting or value"));
+        return;
+    }
+    SourceChange change;
+    change.kind = SourceChange::Set;
+    change.id = id;
+    change.key = key;
+    change.value = value;
+    sendSourceChange(change);
+}
+
+void Client::sendSourceChange(const SourceChange &change)
+{
+    const QString path = QStringLiteral("/setting");
+    if (!canChangeSources(path))
+        return;
+    if (std::none_of(m_sources.cbegin(), m_sources.cend(),
+                     [&change](const Source &s) { return s.id == change.id; })) {
+        emit commandFailed(path, QStringLiteral("unknown input"));
+        return;
+    }
+    m_sourceChange = change;
+    // A read of the same from before the change does not count.
+    const bool hide = change.kind == SourceChange::Hide;
+    if (hide)
+        cancelRead(m_inputsTimer, m_inputsReply);
+    else
+        cancelRead(m_sourceSettingsTimer, m_sourceSettingsReply);
+    setSourcesBusy(true);
+    const QByteArray setting = hide ? QByteArray(change.hidden ? "hide=ON" : "hide=OFF")
+                                    : QUrl::toPercentEncoding(change.key) + '='
+                                      + QUrl::toPercentEncoding(change.value);
+    postForm(path, "capture-" + QUrl::toPercentEncoding(change.id) + '-' + setting,
+             [this, hide](int http, const QByteArray &body) {
+        m_sourceChange.error = parseError(body);
+        if (http != 200 && m_sourceChange.error.isEmpty())
+            m_sourceChange.error = failure(http, QString());
+        if (!m_running) {
+            setSourcesBusy(false);
+            return;
+        }
+        // Also after a failure: one without an answer may have been carried out.
+        m_sourceChange.reading = true;
+        if (hide)
+            readInputs();
+        else
+            readSourceSettings();
+    });
+}
+
+void Client::finishSourceChange(bool resultRead)
+{
+    const SourceChange change = m_sourceChange;
+    m_sourceChange = SourceChange();
+    QString error = change.error;
+    if (error.isEmpty() && change.kind == SourceChange::Set) {
+        const bool set = std::any_of(m_sourceSettings.cbegin(), m_sourceSettings.cend(),
+                                     [&change](const SourceSetting &s) {
+            return s.key == change.key && s.value == change.value;
+        });
+        if (!resultRead)
+            error = QStringLiteral("settings not read");
+        else if (!set)
+            error = QStringLiteral("not changed");
+    } else if (error.isEmpty()) {
+        const bool hidden = std::none_of(m_inputs.cbegin(), m_inputs.cend(),
+                                         [&change](const Input &in) { return in.id == change.id; });
+        if (!resultRead)
+            error = QStringLiteral("inputs not read");
+        else if (hidden != change.hidden)
+            error = QStringLiteral("not changed");
+    }
+    // Both have the name and the icon too; a read from before does not count.
+    if (change.kind == SourceChange::Set) {
+        cancelRead(m_inputsTimer, m_inputsReply);
+        cancelRead(m_captureTimer, m_captureReply);
+    }
+    setSourcesBusy(false);
+    if (!error.isEmpty())
+        emit commandFailed(QStringLiteral("/setting"), error);
+    if (change.kind == SourceChange::Set)
+        refreshInputs();
+}
+
+void Client::setBluetoothMode(const QString &value)
+{
+    const QString path = QStringLiteral("/audiomodes");
+    if (!canChangeSources(path) || value == m_capture.bluetoothMode)
+        return;
+    if (std::none_of(m_capture.bluetoothModes.cbegin(), m_capture.bluetoothModes.cend(),
+                     [&value](const BluetoothMode &m) { return m.value == value; })) {
+        emit commandFailed(path, QStringLiteral("unknown mode"));
+        return;
+    }
+    // Values from before the change do not count.
+    cancelRead(m_inputsTimer, m_inputsReply);
+    cancelRead(m_captureTimer, m_captureReply);
+    setSourcesBusy(true);
+    postForm(path, "bluetoothAutoplay=" + QUrl::toPercentEncoding(value),
+             [this, path, value](int http, const QByteArray &body) {
+        QString error = parseError(body);
+        if (http != 200 && error.isEmpty())
+            error = failure(http, QString());
+        // So that a read asked for by a handler waits until the mode is there.
+        if (error.isEmpty())
+            m_lastSent[QStringLiteral("/Settings")].start();
+        setSourcesBusy(false);
+        if (error.isEmpty()) {
+            m_capture.bluetoothMode = value;
+            emit bluetoothModeChanged();
+            refreshInputs();   // two modes take Bluetooth out of the inputs
+        } else {
+            emit commandFailed(path, error);
+            refreshSources();   // one without an answer may have been carried out
+        }
+    });
+}
+
+bool Client::canChangeSources(const QString &path)
+{
+    // A stopped client keeps its last availability.
+    if (m_running && online() && m_sourcesState == SourcesRead && !m_sourcesBusy)
+        return true;
+    emit commandFailed(path, m_sourcesBusy ? QStringLiteral("another request runs")
+                             : online() && m_running ? QStringLiteral("inputs not read")
+                                                     : QStringLiteral("offline"));
+    return false;
+}
+
+void Client::setSourcesBusy(bool busy)
+{
+    if (m_sourcesBusy == busy)
+        return;
+    m_sourcesBusy = busy;
+    emit sourcesBusyChanged();
 }
 
 void Client::refreshShares()
