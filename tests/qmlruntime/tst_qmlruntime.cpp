@@ -8,9 +8,12 @@
 #include <QQmlComponent>
 #include <QQmlContext>
 #include <QQmlEngine>
+#include <QQmlPropertyMap>
+#include <QQuickItem>
 
 #include "browsemodel.h"
 #include "client.h"
+#include "fakehousehold.h"
 #include "fakeplayer.h"
 #include "playermodel.h"
 #include "qmlbrowsemodel.h"
@@ -30,6 +33,20 @@ private slots:
     void presets();
     void inputs();
     void shares();
+    void sources();
+    void inputsPageFollowsTheBluetoothMode();
+    void inputPageSets();
+    void inputPageSlider();
+    void inputPageSwitch();
+    void inputPageOfAnotherPlayer();
+    void inputIconPagePicks();
+    void inputsPageSwitches();
+    void pagesOfASecondary_data();
+    void pagesOfASecondary();
+    void settingsPageLeadsToTheOthers();
+    void libraryPageInAGroup();
+    void libraryPageOfflineFromTheStart();
+    void renamingAPresetTakesAnyName();
     void queue();
     void groupValues();
     void shuffleAndRepeat();
@@ -247,6 +264,561 @@ void TstQmlRuntime::shares()
     message = "Addshare failed";
     call("addShare", QStringLiteral("x"));
     QTRY_COMPARE(call("lastShareError"), QStringLiteral("refused"));
+}
+
+void TstQmlRuntime::sources()
+{
+    QCOMPARE(call("sources"), QStringLiteral(" false"));
+    m_player->serve(QStringLiteral("/Settings"),
+                    "<settings><menuGroup id=\"capture\">"
+                    "<setting id=\"bluetoothAutoplay\" value=\"1\" explanation=\"Text\">"
+                    "<value displayName=\"Manual\" name=\"0\"/>"
+                    "<value displayName=\"Automatic\" name=\"1\"/></setting>"
+                    "<menuGroup id=\"capture-input1\" displayName=\"Optical Input\""
+                    " icon=\"/images/o.png\"/>"
+                    "<menuGroup id=\"capture-input2\" displayName=\"Line\" icon=\"/images/l.png\"/>"
+                    "</menuGroup></settings>");
+    call("refreshSources");
+    QTRY_COMPARE(call("sources"),
+                 QStringLiteral("input1|Optical Input|false input2|Line|true true"));
+    QCOMPARE(call("bluetooth"), QStringLiteral("0|Manual 1|Automatic 1 Text"));
+    call("hideSource", QStringLiteral("input1"));
+    QTRY_COMPARE(m_player->requests(QStringLiteral("/setting")).size(), 1);
+}
+
+// The first item below parent that has this property, with this value if given.
+static QQuickItem *findItem(QQuickItem *parent, const char *property, const QVariant &value)
+{
+    for (QQuickItem *child : parent->childItems()) {
+        if (child->property(property).isValid()
+                && (!value.isValid() || child->property(property) == value))
+            return child;
+        if (QQuickItem *found = findItem(child, property, value))
+            return found;
+    }
+    return nullptr;
+}
+
+void TstQmlRuntime::inputsPageFollowsTheBluetoothMode()
+{
+    // Two players with the same modes; the second is on another one.
+    QNetworkAccessManager nam;
+    FakePlayer doubles[2];
+    QScopedPointer<Swell::QmlPlayer> clients[2];
+    for (int i = 0; i < 2; ++i) {
+        QVERIFY(doubles[i].listen());
+        doubles[i].serve(QStringLiteral("/SyncStatus"), "<SyncStatus etag=\"s\" name=\"Den\"/>");
+        doubles[i].setStatus("<status etag=\"e\"><state>stop</state></status>");
+        doubles[i].serve(QStringLiteral("/RadioBrowse"), "<radiotime service=\"Capture\"/>");
+        doubles[i].serve(QStringLiteral("/Settings"),
+                         "<settings><menuGroup id=\"capture\"><setting id=\"bluetoothAutoplay\""
+                         " value=\"" + QByteArray::number(i) + "\">"
+                         "<value displayName=\"Manual\" name=\"0\"/>"
+                         "<value displayName=\"Automatic\" name=\"1\"/></setting>"
+                         "</menuGroup></settings>");
+        clients[i].reset(new Swell::QmlPlayer(&nam, QStringLiteral("127.0.0.1"),
+                                              doubles[i].port(), nullptr));
+        clients[i]->start();
+        QTRY_VERIFY(clients[i]->online());
+        clients[i]->refreshSources();
+        QTRY_COMPARE(clients[i]->sourcesState(), Client::SourcesRead);
+    }
+
+    QQmlPropertyMap players;
+    players.insert(QStringLiteral("current"), QVariant::fromValue<QObject *>(clients[0].data()));
+    QQmlContext context(m_engine);
+    context.setContextProperty(QStringLiteral("players"), &players);
+    QQmlComponent component(m_engine, QUrl::fromLocalFile(
+            QStringLiteral(SWELL_SOURCE_DIR "/qml/pages/InputsPage.qml")));
+    // Opened when the modes are already known.
+    QScopedPointer<QObject> object(component.create(&context));
+    QQuickItem *page = qobject_cast<QQuickItem *>(object.data());
+    QVERIFY2(page, qPrintable(component.errorString()));
+    QQuickItem *field = findItem(page, "automaticSelection", QVariant());
+    QVERIFY(field);
+    QTRY_COMPARE(field->property("value").toString(), QStringLiteral("Manual"));
+
+    // The other player has the same list of modes.
+    players.insert(QStringLiteral("current"), QVariant::fromValue<QObject *>(clients[1].data()));
+    QTRY_COMPARE(field->property("value").toString(), QStringLiteral("Automatic"));
+
+    // A pick that is refused (invented), then one that is accepted.
+    QObject *menu = field->property("menu").value<QObject *>();
+    QVERIFY(menu);
+    QQuickItem *manual = findItem(qobject_cast<QQuickItem *>(menu), "mode", QStringLiteral("0"));
+    QVERIFY(manual);
+    QByteArray answer = "<error><message>no</message></error>";
+    doubles[1].handlePost(QStringLiteral("/audiomodes"),
+                          [&answer](const QUrlQuery &, const QByteArray &) {
+        return qMakePair(200, answer);
+    });
+    QSignalSpy failed(clients[1].data(), &Client::commandFailed);
+    // What a tap on it emits.
+    QVERIFY(QMetaObject::invokeMethod(manual, "clicked"));
+    QVERIFY(QMetaObject::invokeMethod(menu, "activated", Q_ARG(int, 0)));
+    QTRY_COMPARE(failed.size(), 1);
+    QCOMPARE(field->property("value").toString(), QStringLiteral("Automatic"));
+    answer.clear();
+    QVERIFY(QMetaObject::invokeMethod(manual, "clicked"));
+    QTRY_COMPARE(field->property("value").toString(), QStringLiteral("Manual"));
+
+    // No player.
+    players.insert(QStringLiteral("current"), QVariant::fromValue<QObject *>(nullptr));
+    QTRY_VERIFY(!field->isVisible());
+}
+
+// What a tap on a MouseArea, or letting go of it, emits.
+static bool tap(QQuickItem *item, const char *signal = "clicked")
+{
+    void *event = nullptr;   // of a class that is private to Qt Quick
+    return QMetaObject::invokeMethod(item, signal,
+                                     QGenericArgument("QQuickMouseEvent*", &event));
+}
+
+// An input's page as the player describes it (spec 012), with A/V mode on or off.
+static QByteArray inputSettings(bool lowLatency, int latency)
+{
+    const QByteArray mode = lowLatency ? "ON" : "OFF";
+    return "<settings><menuGroup id=\"capture-x\">"
+           "<setting name=\"capture-x-name\" class=\"text\" displayName=\"Naam\" value=\"Line\"/>"
+           "<setting name=\"capture-x-icon\" class=\"iconlist\" displayName=\"Icoon\""
+           " value=\"/images/a.png\"><value name=\"/images/a.png\" icon=\"/images/a.png\"/>"
+           "<value name=\"/images/b.png\" icon=\"/images/b.png\"/></setting>"
+           "<setting name=\"capture-x-isMqaSource\" class=\"boolean\" displayName=\"MQA\""
+           " value=\"OFF\"><dependsOn name=\"capture-x-lowLatency\" value=\"OFF\"/></setting>"
+           "<setting name=\"capture-x-lowLatency\" class=\"boolean\" displayName=\"A/V\""
+           " explanation=\"Text\" value=\"" + mode + "\"/>"
+           "<setting name=\"capture-x-latency\" class=\"range\" displayName=\"Lip\" value=\""
+            + QByteArray::number(latency) + "\""
+           " hideIfDisabled=\"true\"><value min=\"50\" max=\"150\" step=\"10\" units=\"ms\"/>"
+           "<dependsOn name=\"capture-x-lowLatency\" value=\"ON\"/></setting>"
+           "</menuGroup></settings>";
+}
+
+// A page opened on a player, with a page stack that keeps what is pushed
+// instead of showing it.
+class InputPageCase
+{
+public:
+    // Without a model, the player it has is the current one.
+    InputPageCase(QQmlEngine *engine, const char *file, QObject *model = nullptr)
+        : client(&nam, QStringLiteral("127.0.0.1"), listeningPort(), nullptr), context(engine)
+    {
+        player.serve(QStringLiteral("/SyncStatus"), "<SyncStatus etag=\"s\" name=\"Den\"/>");
+        player.setStatus("<status etag=\"e\"><state>stop</state></status>");
+        player.serve(QStringLiteral("/RadioBrowse"), "<radiotime service=\"Capture\"/>");
+        player.handle(QStringLiteral("/Settings"), [this](const QUrlQuery &query) {
+            if (query.queryItemValue(QStringLiteral("id")) == QLatin1String("capture-x"))
+                return inputSettings(lowLatency, latency);
+            return QByteArray("<settings><menuGroup id=\"capture\"><menuGroup id=\"capture-x\""
+                              " displayName=\"Line\"/></menuGroup></settings>");
+        });
+        player.handlePost(QStringLiteral("/setting"), [](const QUrlQuery &, const QByteArray &) {
+            return qMakePair(200, QByteArray());
+        });
+        client.start();
+        players.insert(QStringLiteral("current"), QVariant::fromValue<QObject *>(&client));
+        QQmlComponent stackComponent(engine);
+        stackComponent.setData("import QtQuick 2.0\nQtObject {\n property var top: null\n"
+                               " property int pops: 0\n"
+                               " function push(url, properties) {\n"
+                               "  var component = Qt.createComponent(url)\n"
+                               "  top = component.createObject(null, properties || {})\n"
+                               "  return top\n }\n function pop() { ++pops }\n"
+                               " property Item container: Item {\n"
+                               "  property int status: 0\n"
+                               " }\n}", QUrl());
+        stack.reset(stackComponent.create(&context));
+        context.setContextProperty(QStringLiteral("players"), model ? model : &players);
+        context.setContextProperty(QStringLiteral("pageStack"), stack.data());
+        QQmlComponent component(engine, QUrl::fromLocalFile(
+                QStringLiteral(SWELL_SOURCE_DIR "/qml/pages/") + QLatin1String(file)));
+        page.reset(component.beginCreate(&context));
+        error = component.errorString();
+        if (page) {
+            page->setProperty("__stack_container", stack->property("container"));
+            page->setProperty("player", QVariant::fromValue<QObject *>(&client));
+            page->setProperty("inputId", QStringLiteral("x"));
+            page->setProperty("inputName", QStringLiteral("Line"));
+            component.completeCreate();
+        }
+    }
+
+    // Whether it is the page on top.
+    void show(bool active)
+    {
+        // PageStatus.Active and Inactive.
+        stack->property("container").value<QObject *>()->setProperty("status", active ? 2 : 0);
+    }
+    void becomeSecondary()
+    {
+        player.serve(QStringLiteral("/SyncStatus"),
+                     "<SyncStatus etag=\"t\" syncStat=\"t\" name=\"Den\">"
+                     "<master port=\"11000\">192.0.2.1</master></SyncStatus>");
+        player.setStatus("<status etag=\"f\"><state>stop</state><syncStat>t</syncStat></status>");
+    }
+    // The last page or dialog pushed by this function of the page.
+    QObject *push(const char *function)
+    {
+        QMetaObject::invokeMethod(page.data(), function);
+        return stack->property("top").value<QObject *>();
+    }
+    QList<QByteArray> posts() const
+    {
+        QList<QByteArray> bodies;
+        for (const FakePlayer::Request &r : player.requests(QStringLiteral("/setting")))
+            bodies << r.body;
+        return bodies;
+    }
+
+    QNetworkAccessManager nam;
+    FakePlayer player;
+    bool lowLatency = true;
+    int latency = 60;
+    Swell::QmlPlayer client;
+    QQmlPropertyMap players;
+    QQmlContext context;
+    QScopedPointer<QObject> stack;
+    QScopedPointer<QObject> page;
+    QString error;
+
+private:
+    int listeningPort() { return player.listen() ? player.port() : 0; }
+};
+
+void TstQmlRuntime::inputPageSets()
+{
+    InputPageCase c(m_engine, "InputPage.qml");
+    QVERIFY2(c.page, qPrintable(c.error));
+    QTRY_VERIFY(c.client.online());
+    c.client.refreshSources();
+    QTRY_COMPARE(c.client.sourcesState(), Client::SourcesRead);
+    c.show(true);
+    QTRY_VERIFY(c.page->property("_canChange").toBool());
+
+    QQuickItem *page = qobject_cast<QQuickItem *>(c.page.data());
+    QQuickItem *avMode = findItem(page, "text", QStringLiteral("A/V"));
+    QQuickItem *mqa = findItem(page, "text", QStringLiteral("MQA"));
+    QQuickItem *slider = findItem(page, "stepSize", 10);
+    QVERIFY(avMode && mqa && slider);
+    QVERIFY(avMode->property("checked").toBool());
+    QCOMPARE(avMode->property("description").toString(), QStringLiteral("Text"));
+    QVERIFY(avMode->property("enabled").toBool());
+    QVERIFY(!mqa->property("enabled").toBool());
+    QCOMPARE(slider->property("value").toInt(), 60);
+    QCOMPARE(slider->property("valueText").toString(), QStringLiteral("60 ms"));
+
+    // A tap that the player does not carry out (invented): the switch follows the player.
+    QSignalSpy failed(&c.client, &Client::commandFailed);
+    QVERIFY(tap(avMode));
+    QTRY_COMPARE(failed.size(), 1);
+    QCOMPARE(c.posts(), QList<QByteArray> { "capture-x-lowLatency=OFF" });
+    QVERIFY(avMode->property("checked").toBool());
+
+    // Now it does: MQA can be set, and the delay goes.
+    c.lowLatency = false;
+    QVERIFY(tap(avMode));
+    QTRY_VERIFY(!c.client.sourcesBusy());
+    QCOMPARE(failed.size(), 1);
+    QCOMPARE(findItem(page, "text", QStringLiteral("A/V")), avMode);   // the same item
+    QVERIFY(!avMode->property("checked").toBool());
+    QVERIFY(mqa->property("enabled").toBool());
+    QVERIFY(!c.page->property("_settings").toMap().value(QStringLiteral("latency")).toMap()
+             .value(QStringLiteral("available")).toBool());
+    QCOMPARE(slider->property("label").toString(), QString());
+
+    // The name; the dialog refuses what the player changes, or may (spec 012).
+    QScopedPointer<QObject> dialog(c.push("_rename"));
+    QVERIFY(dialog);
+    QQuickItem *field = findItem(qobject_cast<QQuickItem *>(dialog.data()), "placeholderText",
+                                 QVariant());
+    QVERIFY(field);
+    QCOMPARE(field->property("text").toString(), QStringLiteral("Line"));
+    QVERIFY(!dialog->property("canAccept").toBool());   // unchanged
+    field->setProperty("text", QStringLiteral("  "));
+    QVERIFY(!dialog->property("canAccept").toBool());
+    QCOMPARE(field->property("description").toString(), QString());
+    const QStringList refused { QString::fromUtf8("Café"), QStringLiteral("A & B"),
+                                QStringLiteral("A+"), QStringLiteral("100%"), QStringLiteral("a=b"),
+                                QStringLiteral("a;b"), QStringLiteral("a\tb"),
+                                QString::fromUtf8("“A”"), QString::fromUtf8("🎵") };
+    for (const QString &name : refused) {
+        field->setProperty("text", name);
+        QVERIFY2(!dialog->property("canAccept").toBool(), qPrintable(name));
+        QVERIFY2(!field->property("description").toString().isEmpty(), qPrintable(name));
+    }
+    field->setProperty("text", QStringLiteral(" Tape 2 \"x\" 'y' <z> # "));
+    QVERIFY(dialog->property("canAccept").toBool());
+    QCOMPARE(field->property("description").toString(), QString());
+    // What accepting it emits.
+    QVERIFY(QMetaObject::invokeMethod(dialog.data(), "accepted"));
+    QTRY_COMPARE(c.posts().size(), 3);
+    QCOMPARE(c.posts().last(),
+             QByteArray("capture-x-name=Tape%202%20%22x%22%20%27y%27%20%3Cz%3E%20%23"));
+    QTRY_VERIFY(!c.client.sourcesBusy());
+
+    // The icon.
+    QScopedPointer<QObject> picker(c.push("_pickIcon"));
+    QVERIFY(picker);
+    QCOMPARE(picker->property("choices").toList().size(), 2);
+    QCOMPARE(picker->property("current").toString(), QStringLiteral("/images/a.png"));
+    QVERIFY(QMetaObject::invokeMethod(picker.data(), "picked",
+                                      Q_ARG(QString, QStringLiteral("/images/b.png"))));
+    QTRY_COMPARE(c.posts().size(), 4);
+    QCOMPARE(c.posts().last(), QByteArray("capture-x-icon=%2Fimages%2Fb.png"));
+}
+
+void TstQmlRuntime::inputPageSlider()
+{
+    InputPageCase c(m_engine, "InputPage.qml");
+    QVERIFY2(c.page, qPrintable(c.error));
+    QTRY_VERIFY(c.client.online());
+    c.client.refreshSources();
+    QTRY_COMPARE(c.client.sourcesState(), Client::SourcesRead);
+    c.show(true);
+    QTRY_VERIFY(c.page->property("_canChange").toBool());
+    QQuickItem *slider = findItem(qobject_cast<QQuickItem *>(c.page.data()), "stepSize", 10);
+    QVERIFY(slider);
+    QCOMPARE(slider->property("value").toInt(), 60);
+    // A slider without room for its bar keeps its value.
+    qobject_cast<QQuickItem *>(c.page.data())->setSize(QSizeF(540, 960));
+
+    // Let go at the left end; the player does not carry it out (invented).
+    QSignalSpy failed(&c.client, &Client::commandFailed);
+    QVERIFY(tap(slider, "released"));
+    QCOMPARE(slider->property("value").toInt(), 50);
+    QTRY_COMPARE(failed.size(), 1);
+    QCOMPARE(c.posts(), QList<QByteArray> { "capture-x-latency=50" });
+    QCOMPARE(slider->property("value").toInt(), 60);
+
+    // Now it does; let go there again, it sends nothing.
+    c.latency = 50;
+    QVERIFY(tap(slider, "released"));
+    QTRY_VERIFY(!c.client.sourcesBusy());
+    QCOMPARE(slider->property("value").toInt(), 50);
+    QCOMPARE(c.posts().size(), 2);
+    QVERIFY(tap(slider, "released"));
+    QVERIFY(!c.client.sourcesBusy());
+    QCOMPARE(failed.size(), 1);
+}
+
+void TstQmlRuntime::inputPageSwitch()
+{
+    InputPageCase c(m_engine, "InputPage.qml");
+    QVERIFY2(c.page, qPrintable(c.error));
+    QTRY_VERIFY(c.client.online());
+    c.client.refreshSources();
+    QTRY_COMPARE(c.client.sourcesState(), Client::SourcesRead);
+    c.show(true);
+    QTRY_VERIFY(c.page->property("_canChange").toBool());
+    QQuickItem *page = qobject_cast<QQuickItem *>(c.page.data());
+    QQuickItem *mode = findItem(page, "text", QStringLiteral("A/V"));
+    QQuickItem *mqa = findItem(page, "text", QStringLiteral("MQA"));
+    QVERIFY(mode && mqa);
+    QCOMPARE(mode->property("checked").toBool(), true);
+    QCOMPARE(mqa->property("checked").toBool(), false);
+
+    c.lowLatency = false;
+    QVERIFY(tap(mode));
+    QTRY_VERIFY(!mode->property("checked").toBool());
+    QTRY_VERIFY(!c.client.sourcesBusy());
+    c.lowLatency = true;
+    QVERIFY(tap(mode));
+    QTRY_VERIFY(mode->property("checked").toBool());
+    QCOMPARE(c.posts(), (QList<QByteArray> { "capture-x-lowLatency=OFF",
+                                             "capture-x-lowLatency=ON" }));
+}
+
+void TstQmlRuntime::inputIconPagePicks()
+{
+    InputPageCase c(m_engine, "InputPage.qml");
+    QVERIFY2(c.page, qPrintable(c.error));
+    QTRY_VERIFY(c.client.online());
+    c.client.refreshSources();
+    QTRY_COMPARE(c.client.sourcesState(), Client::SourcesRead);
+    c.show(true);
+    QTRY_VERIFY(c.page->property("_canChange").toBool());
+    QScopedPointer<QObject> object(c.push("_pickIcon"));
+    QQuickItem *picker = qobject_cast<QQuickItem *>(object.data());
+    QVERIFY(picker);
+    picker->setSize(QSizeF(540, 960));   // the grid makes its items when it has a size
+    QQuickItem *first = nullptr;
+    QTRY_VERIFY(first = findItem(picker, "openRemorseBelow", QVariant()));
+    QList<QQuickItem *> items;
+    for (QQuickItem *item : first->parentItem()->childItems()) {
+        if (item->property("openRemorseBelow").isValid())
+            items << item;
+    }
+    QCOMPARE(items.size(), 2);
+    std::sort(items.begin(), items.end(),
+              [](QQuickItem *a, QQuickItem *b) { return a->x() < b->x(); });
+
+    QVERIFY(tap(items.at(0)));   // the one it has
+    QCOMPARE(c.stack->property("pops").toInt(), 1);
+    QTest::qWait(100);
+    QCOMPARE(c.posts().size(), 0);
+    QVERIFY(tap(items.at(1)));
+    QCOMPARE(c.stack->property("pops").toInt(), 2);
+    QTRY_COMPARE(c.posts(), QList<QByteArray> { "capture-x-icon=%2Fimages%2Fb.png" });
+}
+
+void TstQmlRuntime::inputsPageSwitches()
+{
+    InputPageCase c(m_engine, "InputsPage.qml");
+    QVERIFY2(c.page, qPrintable(c.error));
+    QTRY_VERIFY(c.client.online());
+    c.show(true);
+    QTRY_COMPARE(c.client.sourcesState(), Client::SourcesRead);
+    // Not in the list of inputs, so hidden.
+    QQuickItem *line = findItem(qobject_cast<QQuickItem *>(c.page.data()), "text",
+                                QStringLiteral("Line"));
+    QVERIFY(line);
+    QVERIFY(!line->property("checked").toBool());
+    const QString settings = QStringLiteral("/Settings");
+    const int reads = c.player.requests(settings).size();
+
+    // Left and opened again while the change runs: read once more after it.
+    c.player.delay(QStringLiteral("/setting"), 300);
+    QVERIFY(tap(line));
+    QTRY_COMPARE(c.posts(), QList<QByteArray> { "capture-x-hide=OFF" });
+    c.show(false);
+    c.show(true);
+    QCOMPARE(c.player.requests(settings).size(), reads);
+    QTRY_COMPARE(c.player.requests(settings).size(), reads + 1);
+    QVERIFY(!c.client.sourcesBusy());
+}
+
+void TstQmlRuntime::pagesOfASecondary_data()
+{
+    QTest::addColumn<QByteArray>("file");
+    QTest::newRow("library") << QByteArray("LibraryPage.qml");
+    QTest::newRow("inputs") << QByteArray("InputsPage.qml");
+    QTest::newRow("an input") << QByteArray("InputPage.qml");
+}
+
+void TstQmlRuntime::pagesOfASecondary()
+{
+    QFETCH(QByteArray, file);
+    InputPageCase c(m_engine, file.constData());
+    QVERIFY2(c.page, qPrintable(c.error));
+    QTRY_VERIFY(c.client.online());
+    c.show(true);
+    QTest::qWait(100);
+    QCOMPARE(c.stack->property("pops").toInt(), 0);
+
+    // It has nothing to show then, and closes once it is the page on top.
+    c.show(false);
+    c.becomeSecondary();
+    QTRY_COMPARE(c.client.groupRole(), Client::Secondary);
+    QCOMPARE(c.stack->property("pops").toInt(), 0);
+    const auto reads = [&c]() {
+        return c.player.requests(QStringLiteral("/Settings")).size()
+                + c.player.requests(QStringLiteral("/cp/Shares")).size();
+    };
+    QTest::qWait(1200);   // a read that waits for the limit of one a second
+    const int before = reads();
+    c.show(true);
+    QCOMPARE(c.stack->property("pops").toInt(), 1);
+    QTest::qWait(1200);
+    QCOMPARE(reads(), before);
+}
+
+void TstQmlRuntime::settingsPageLeadsToTheOthers()
+{
+    InputPageCase c(m_engine, "PlayerSettingsPage.qml");
+    QVERIFY2(c.page, qPrintable(c.error));
+    QTRY_VERIFY(c.client.online());
+    c.show(true);
+    QQuickItem *page = qobject_cast<QQuickItem *>(c.page.data());
+    QVERIFY(c.page->property("_hasSettings").toBool());
+    const QHash<QString, const char *> pages { { QStringLiteral("Inputs"), "_hasInputs" },
+                                               { QStringLiteral("Music library"), "_hasLibrary" } };
+    QList<QQuickItem *> rows;
+    for (const QString &text : pages.keys()) {
+        QQuickItem *row = findItem(page, "text", text);
+        QVERIFY2(row, qPrintable(text));
+        QVERIFY(row->isVisible());
+        rows << row;
+        QVERIFY(tap(row));
+        QScopedPointer<QObject> opened(c.stack->property("top").value<QObject *>());
+        QVERIFY(opened);
+        QVERIFY(opened->property(pages.value(text)).toBool());
+    }
+    c.becomeSecondary();
+    QTRY_VERIFY(!c.page->property("_hasSettings").toBool());
+    for (QQuickItem *row : rows)
+        QVERIFY(!row->isVisible());
+}
+
+void TstQmlRuntime::libraryPageInAGroup()
+{
+    FakeHousehold house(2);
+    Swell::QmlPlayerModel model;
+    for (int i = 0; i < house.size(); ++i)
+        model.addManual(house.id(i));
+    model.setCurrentId(house.id(1));
+    InputPageCase c(m_engine, "LibraryPage.qml", &model);
+    QVERIFY2(c.page, qPrintable(c.error));
+    QTRY_VERIFY(model.current()->online());
+    c.show(true);
+
+    // Swell goes on with the primary, but only after the page saw a secondary.
+    house.group(0, { 1 });
+    QTRY_COMPARE(model.currentId(), house.id(0));
+    QCOMPARE(c.stack->property("pops").toInt(), 1);
+}
+
+void TstQmlRuntime::libraryPageOfflineFromTheStart()
+{
+    InputPageCase c(m_engine, "LibraryPage.qml");
+    QVERIFY2(c.page, qPrintable(c.error));
+    QVERIFY(c.page->property("_unreachable").toBool());
+    c.show(true);
+    QTRY_VERIFY(c.client.online());
+    QVERIFY(!c.page->property("_unreachable").toBool());
+}
+
+void TstQmlRuntime::inputPageOfAnotherPlayer()
+{
+    InputPageCase c(m_engine, "InputPage.qml");
+    QVERIFY2(c.page, qPrintable(c.error));
+    QTRY_VERIFY(c.client.online());
+    c.client.refreshSources();
+    QTRY_COMPARE(c.client.sourcesState(), Client::SourcesRead);
+    c.show(true);
+    QTRY_VERIFY(c.page->property("_canChange").toBool());
+    c.show(false);
+    QScopedPointer<QObject> dialog(c.push("_rename"));
+    QScopedPointer<QObject> picker(c.push("_pickIcon"));
+
+    // Nothing is sent to the player that is current then, nor to this one.
+    c.players.insert(QStringLiteral("current"), QVariant::fromValue<QObject *>(nullptr));
+    QVERIFY(!c.page->property("_canChange").toBool());
+    QVERIFY(QMetaObject::invokeMethod(dialog.data(), "accepted"));
+    QVERIFY(QMetaObject::invokeMethod(picker.data(), "picked",
+                                      Q_ARG(QString, QStringLiteral("/images/b.png"))));
+    QTest::qWait(200);
+    QCOMPARE(c.posts().size(), 0);
+
+    // The page closes once it is shown.
+    QCOMPARE(c.stack->property("pops").toInt(), 0);
+    c.show(true);
+    QCOMPARE(c.stack->property("pops").toInt(), 1);
+}
+
+void TstQmlRuntime::renamingAPresetTakesAnyName()
+{
+    // As PresetsPage opens it, without characters to refuse.
+    QQmlComponent component(m_engine, QUrl::fromLocalFile(
+            QStringLiteral(SWELL_SOURCE_DIR "/qml/pages/RenamePresetDialog.qml")));
+    QScopedPointer<QObject> dialog(component.create());
+    QVERIFY2(dialog, qPrintable(component.errorString()));
+    QQuickItem *field = findItem(qobject_cast<QQuickItem *>(dialog.data()), "placeholderText",
+                                 QVariant());
+    QVERIFY(field);
+    field->setProperty("text", QString::fromUtf8("Café & Bar"));
+    QVERIFY(dialog->property("canAccept").toBool());
+    QCOMPARE(field->property("description").toString(), QString());
 }
 
 void TstQmlRuntime::queue()

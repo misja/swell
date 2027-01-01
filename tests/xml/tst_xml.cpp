@@ -54,6 +54,10 @@ private slots:
     void indexing();
     void shares();
     void sharesMalformed();
+    void captureSettings();
+    void captureSettingsMalformed();
+    void sourceSettings();
+    void sourceSettingsMalformed();
     void rootElement();
 };
 
@@ -91,6 +95,117 @@ void TstXml::sharesMalformed()
     QVERIFY(!parseShares("").ok);
     QVERIFY(!parseShares("<html></html>").ok);
     QVERIFY(!parseShares("<shares><share><sharename>x</sharename>").ok);
+}
+
+void TstXml::captureSettings()
+{
+    // The reply's form as measured (spec 012), shortened.
+    const CaptureSettings s = parseCaptureSettings(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
+        "<settings pageId=\"capture\" schemaVersion=\"28\">\n"
+        "\t<menuGroup id=\"capture\" displayName=\"Customize sources\" url=\"/setting\">\n"
+        "\t\t<setting id=\"bluetoothAutoplay\" name=\"bluetoothAutoplay\" class=\"list\""
+        " url=\"/audiomodes\" value=\"1\" explanation=\"One. &#xA;&#xA;Two.\">\n"
+        "\t\t\t<value displayName=\"Manual\" name=\"0\"></value>\n"
+        "\t\t\t<value displayName=\"Automatic\" name=\"1\"></value>\n\t\t</setting>\n"
+        "\t\t<menuGroup id=\"capture-xdynamic-Source1\" displayName=\"Optical 1\""
+        " icon=\"/images/capture/ic_opticalinput.png\" url=\"/setting\"></menuGroup>\n"
+        "\t\t<setting id=\"other\" value=\"5\"><value name=\"5\"/></setting>\n"
+        "\t\t<menuGroup id=\"capture-xdynamic-Source2\" displayName=\"R &amp; B\"></menuGroup>\n"
+        "\t</menuGroup>\n</settings>");
+    QVERIFY(s.ok);
+    QCOMPARE(s.sources.size(), 2);
+    QCOMPARE(s.sources.at(0).id, QStringLiteral("xdynamic-Source1"));
+    QCOMPARE(s.sources.at(0).name, QStringLiteral("Optical 1"));
+    QCOMPARE(s.sources.at(0).image, QStringLiteral("/images/capture/ic_opticalinput.png"));
+    QCOMPARE(s.sources.at(1).name, QStringLiteral("R & B"));
+    QCOMPARE(s.bluetoothModes.size(), 2);
+    QCOMPARE(s.bluetoothModes.at(1).value, QStringLiteral("1"));
+    QCOMPARE(s.bluetoothModes.at(1).name, QStringLiteral("Automatic"));
+    QCOMPARE(s.bluetoothMode, QStringLiteral("1"));
+    QCOMPARE(s.bluetoothExplanation, QStringLiteral("One. \n\nTwo."));
+
+    const CaptureSettings none = parseCaptureSettings("<settings></settings>");
+    QVERIFY(none.ok);
+    QVERIFY(none.sources.isEmpty() && none.bluetoothModes.isEmpty());
+}
+
+void TstXml::captureSettingsMalformed()
+{
+    QVERIFY(!parseCaptureSettings("").ok);
+    QVERIFY(!parseCaptureSettings("<html></html>").ok);
+    QVERIFY(!parseCaptureSettings("<settings><menuGroup id=\"capture\"><setting>").ok);
+}
+
+void TstXml::sourceSettings()
+{
+    // The reply's form as measured (spec 012), shortened.
+    const QByteArray xml =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
+        "<settings pageId=\"capture-s8\" schemaVersion=\"28\">\n"
+        "\t<menuGroup id=\"capture-s8\" displayName=\"R &amp; B\" url=\"/setting\">\n"
+        "\t\t<setting id=\"capture-s8-name\" name=\"capture-s8-name\" displayName=\"Name\""
+        " class=\"text\" value=\"R &amp; B\"></setting>\n"
+        "\t\t<setting name=\"capture-s8-icon\" displayName=\"Icon\" class=\"iconlist\""
+        " value=\"/images/tv.png\">\n"
+        "\t\t\t<value name=\"/images/cd.png\" displayName=\"CD\" icon=\"/images/cd.png\"></value>\n"
+        "\t\t\t<value name=\"/images/tv.png\" icon=\"/images/tv2.png\"></value>\n\t\t</setting>\n"
+        "\t\t<setting name=\"capture-s8-isMqaSource\" class=\"boolean\" value=\"OFF\">\n"
+        "\t\t\t<dependsOn name=\"capture-s8-lowLatency\" value=\"OFF\"></dependsOn>\n"
+        "\t\t</setting>\n"
+        "\t\t<setting name=\"capture-s8-lowLatency\" displayName=\"A/V mode\" class=\"boolean\""
+        " value=\"ON\" explanation=\"Text\" helpUrl=\"https://example.com/\">\n"
+        "\t\t\t<dependsOn name=\"capture-s8-isMqaSource\" value=\"OFF\"></dependsOn>\n"
+        "\t\t</setting>\n"
+        "\t\t<setting name=\"capture-s8-latency\" class=\"range\" value=\"50\""
+        " hideIfDisabled=\"true\">\n"
+        "\t\t\t<value min=\"50\" max=\"150\" step=\"10\" units=\"ms\"></value>\n"
+        "\t\t\t<dependsOn name=\"capture-s8-lowLatency\" value=\"ON\"></dependsOn>\n"
+        "\t\t</setting>\n"
+        "\t\t<setting name=\"other\" class=\"text\" value=\"\"></setting>\n"
+        "\t</menuGroup>\n</settings>";
+    const SourceSettings s = parseSourceSettings(xml, QStringLiteral("s8"));
+    QVERIFY2(s.ok, qPrintable(s.error));
+    QCOMPARE(s.items.size(), 5);
+    QCOMPARE(s.items.at(0).key, QStringLiteral("name"));
+    QCOMPARE(s.items.at(0).label, QStringLiteral("Name"));
+    QCOMPARE(s.items.at(0).type, QStringLiteral("text"));
+    QCOMPARE(s.items.at(0).value, QStringLiteral("R & B"));
+    QCOMPARE(s.items.at(1).choices.size(), 2);
+    QCOMPARE(s.items.at(1).choices.at(0).name, QStringLiteral("CD"));
+    QCOMPARE(s.items.at(1).choices.at(1).value, QStringLiteral("/images/tv.png"));
+    QCOMPARE(s.items.at(1).choices.at(1).image, QStringLiteral("/images/tv2.png"));
+    QVERIFY(!s.items.at(2).available);          // needs the next one off
+    QVERIFY(!s.items.at(2).hideUnavailable);
+    QVERIFY(s.items.at(3).available);
+    QCOMPARE(s.items.at(3).explanation, QStringLiteral("Text"));
+    QCOMPARE(s.items.at(3).helpUrl, QStringLiteral("https://example.com/"));
+    const SourceSetting latency = s.items.at(4);
+    QVERIFY(latency.available && latency.hideUnavailable && latency.ranged);
+    QCOMPARE(latency.minimum, 50);
+    QCOMPARE(latency.maximum, 150);
+    QCOMPARE(latency.step, 10);
+    QCOMPARE(latency.unit, QStringLiteral("ms"));
+    QVERIFY(latency.choices.isEmpty());
+}
+
+void TstXml::sourceSettingsMalformed()
+{
+    const QString id = QStringLiteral("s8");
+    QVERIFY(!parseSourceSettings("", id).ok);
+    QVERIFY(!parseSourceSettings("<settings><menuGroup id=\"capture-s8\"><setting>", id).ok);
+    // Another page.
+    QVERIFY(!parseSourceSettings("<settings><menuGroup id=\"capture-s80\"/></settings>", id).ok);
+    // A range that cannot be used.
+    for (const char *step : { "0", "-10", "", "0.5" }) {
+        const SourceSettings s = parseSourceSettings(
+            QByteArray("<settings><menuGroup id=\"capture-s8\">"
+                       "<setting name=\"capture-s8-latency\" class=\"range\" value=\"50\">"
+                       "<value min=\"50\" max=\"150\" step=\"") + step
+                + "\"/></setting></menuGroup></settings>", id);
+        QVERIFY(s.ok);
+        QVERIFY2(!s.items.at(0).ranged, step);
+    }
 }
 
 void TstXml::rootElement()

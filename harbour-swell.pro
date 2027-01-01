@@ -35,6 +35,11 @@ DISTFILES += qml/harbour-swell.qml \
     qml/pages/AboutPage.qml \
     qml/pages/UpgradeDialog.qml \
     qml/pages/AddShareDialog.qml \
+    qml/pages/SettingsRow.qml \
+    qml/pages/LibraryPage.qml \
+    qml/pages/InputsPage.qml \
+    qml/pages/InputPage.qml \
+    qml/pages/InputIconPage.qml \
     rpm/harbour-swell.changes.run \
     rpm/harbour-swell.spec \
     translations/*.ts \

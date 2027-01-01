@@ -104,8 +104,8 @@ the update.
    - Home is the player, so Home's pulley gets "Settings": the current
      player's settings page, with model, firmware version and a "Firmware"
      section (the check's answer, a "Start update" button only while an
-     update is on offer, or "Updating"; the maintainer, 2026-11-09). Later player
-     settings join it as further sections.
+     update is on offer, or "Updating"; the maintainer, 2026-11-09). Since
+     spec 012 the other settings are on pages of their own, opened from it.
    - The notice opens the player's update page directly (the maintainer, 2026-11-09,
      after the device check: the extra step through Settings is not wanted).
    - The update page has the player's name as header.
