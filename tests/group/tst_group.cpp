@@ -36,7 +36,7 @@ private slots:
     void choosingAMemberChoosesItsPrimary();
     void watchingTheGroupKeepsMembersCurrent();
     void joinAndLeaveThroughTheModel();
-    void aStaleGroupLoopDoesNotRecurse();
+    void aStoppedPlayersOldGroupIsIgnored();
     void thePlayerListShowsWhoCanJoin();
     void aMembershipChangeElsewhereShows();
     void aLonePlayersRequestsAreUnchanged();
@@ -332,7 +332,7 @@ void TstGroup::joinAndLeaveThroughTheModel()
     QTRY_COMPARE(model->current()->groupRole(), Client::Alone);
 }
 
-void TstGroup::aStaleGroupLoopDoesNotRecurse()
+void TstGroup::aStoppedPlayersOldGroupIsIgnored()
 {
     // Kitchen last saw Living Room as its primary, then stopped polling.
     m_house->group(0, { 1 });
@@ -344,10 +344,14 @@ void TstGroup::aStaleGroupLoopDoesNotRecurse()
     QVERIFY(!model->client(m_house->id(1))->running());
     // Elsewhere, Living Room now follows Kitchen, while Kitchen's last known
     // state still says it follows Living Room: a loop through stale states.
+    QSignalSpy changes(model.data(), &PlayerModel::currentChanged);
     m_house->group(1, { 0 });
-    QTRY_COMPARE(model->currentId(), m_house->id(1));   // one step, no recursion
+    QTRY_COMPARE(model->currentId(), m_house->id(1));
+    // Kitchen's own answer comes and changes nothing: one step, and no way back.
+    QTRY_COMPARE(model->client(m_house->id(1))->groupRole(), Client::Primary);
     QTest::qWait(500);
-    QVERIFY(!model->currentId().isEmpty());
+    QCOMPARE(model->currentId(), m_house->id(1));
+    QCOMPARE(changes.count(), 1);
 }
 
 void TstGroup::thePlayerListShowsWhoCanJoin()

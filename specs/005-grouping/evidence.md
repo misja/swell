@@ -92,7 +92,7 @@ Result review, 2026-11-08 (approve with changes):
 
 | ID | Finding | Disposition |
 |---|---|---|
-| H1 | `setCurrentId` could recurse through stale group states | One level only; a stopped client's group state is not trusted; both households refuse leaders and the adder's own primary; test `aStaleGroupLoopDoesNotRecurse`. |
+| H1 | `setCurrentId` could recurse through stale group states | One level only; a stopped client's group state is not trusted; both households refuse leaders and the adder's own primary; test `aStoppedPlayersOldGroupIsIgnored` (named `aStaleGroupLoopDoesNotRecurse` until 2027-01-01; it covers the stopped client, not the one level). |
 | H2 | "Can join" empty or stale | While the group page is open, every other player watches `/SyncStatus` in a new sync-only mode; candidates are lone players only; test `theGroupPageKeepsCandidatesCurrent`. |
 | M1 | Members polled more than planned; the watch retried without backoff | Sync-only mode (no `/Status`, `/Presets`, `/RadioBrowse` for them); availability from the watch with exponential backoff; plan.md updated. |
 | M2 | Membership read from each row's own state | From the current player's `secondaryIds` through `memberIds`. |
@@ -188,3 +188,15 @@ tricks; reviewable, maintainable code):
    explicit gateName parameter of Client::send (group-level, group-mute).
 Tests: theCurrentGroupIsAProperty, thePlayerListShowsOneRowPerGroup. All ten
 suites pass (group 30).
+
+## An unreliable test, 2027-01-01
+
+`aStaleGroupLoopDoesNotRecurse` passed or failed by chance. `FakeHousehold::group()`
+let two players follow each other, so the current player went back and forth about
+five times a second and the test had to look at the right moment. In the double, a
+new leader now leaves its own primary, and the test, renamed
+`aStoppedPlayersOldGroupIsIgnored`, wants exactly one change of the current player.
+On i486, 8 runs each: all pass; with the old double all fail.
+
+Open risk: that real players never name each other as primary is assumed, not
+measured. If they did, Swell would go back and forth between them.

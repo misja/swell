@@ -9,7 +9,7 @@
 // None of this grouped behaviour is measured: there is no grouped hardware
 // (spec 005 evidence). It follows the API, azzurro's demo and pyblu; what
 // those do not say (a secondary serving its primary's /Status with its
-// syncStat, refusing a loop) is invented.
+// syncStat, refusing a loop, a new leader leaving its own primary) is invented.
 #ifndef FAKEHOUSEHOLD_H
 #define FAKEHOUSEHOLD_H
 
@@ -52,9 +52,11 @@ public:
     // The inner XML of player i's <status>; members serve their leader's.
     void setStatus(int i, const QByteArray &inner) { m_rooms[i].status = inner; publish(); }
     void setVolume(int i, int level) { m_rooms[i].volume = level; publish(); }
-    // Grouping as another controller would do it.
+    // Grouping as another controller would do it. A leader that followed another
+    // player leaves it (invented), or the two would follow each other.
     void group(int leader, const QList<int> &members)
     {
+        m_rooms[leader].leader = -1;
         for (int m : members)
             if (m != leader)
                 m_rooms[m].leader = leader;
