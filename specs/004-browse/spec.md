@@ -81,6 +81,16 @@ which the maintainer finds unclear.
       map (canvas board 6) put it on every page except Now Playing; 001 and
       002 had left it at Home and Players. From the Queue a tap goes back to
       Now Playing; from About via the page About was opened from.
+    - **Mini-player on the settings pages too** (the maintainer, 2027-01-01): they
+      were added later and had been left out. The rule is turned around: every page
+      has it except Now Playing and dialogs, where a tap would throw away what was
+      entered. From a page without a rule of its own a tap goes via Home. An
+      action that can still be undone is carried out then, as with a swipe back.
+      Compared with Jolla's Media app (jolla-mediaplayer 1.3.27, read on a phone,
+      2027-01-01): it too has one `DockedPanel` in the window and
+      `bottomMargin: panel.visibleSize`. Its panel opens when something plays, has
+      no rule for pages or dialogs and has all controls, so a tap opens nothing.
+      Swell's rule and tap come from its Now Playing page.
     - Library stays one entry in Browse (not flattened).
 13. Covers while they load (the maintainer, 2026-11-07, after seeing gaps when
     scrolling through all albums): the placeholder of Jolla's Media player

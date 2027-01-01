@@ -8,8 +8,10 @@
 #include <QQmlComponent>
 #include <QQmlContext>
 #include <QQmlEngine>
+#include <QQmlExpression>
 #include <QQmlPropertyMap>
 #include <QQuickItem>
+#include <QQuickView>
 
 #include "browsemodel.h"
 #include "client.h"
@@ -58,6 +60,10 @@ private slots:
     void libraryPageInAGroup();
     void libraryPageOfflineFromTheStart();
     void renamingAPresetTakesAnyName();
+    void miniPlayerOnEveryPage_data();
+    void miniPlayerOnEveryPage();
+    void miniPlayerWhilePagesMove();
+    void miniPlayerNeedsSomethingToPlay();
     void queue();
     void groupValues();
     void shuffleAndRepeat();
@@ -1235,6 +1241,138 @@ void TstQmlRuntime::renamingAPresetTakesAnyName()
     QCOMPARE(field->property("description").toString(), QString());
 }
 
+void TstQmlRuntime::miniPlayerOnEveryPage_data()
+{
+    QTest::addColumn<QString>("way");   // from Home
+    QTest::addColumn<QString>("page");
+    QTest::addColumn<bool>("shown");
+    const auto push = [](const char *file) {
+        return QStringLiteral("pageStack.push(Qt.resolvedUrl('pages/%1.qml'), {},"
+                              " PageStackAction.Immediate)").arg(QLatin1String(file));
+    };
+    const QString back = QStringLiteral("pageStack.navigateBack(PageStackAction.Immediate); ");
+    const QString forward = QStringLiteral(
+            "pageStack.navigateForward(PageStackAction.Immediate); ");
+    QTest::newRow("Home") << QString() << "home" << true;
+    QTest::newRow("Players") << back << "players" << true;
+    QTest::newRow("Now Playing") << forward << "nowPlaying" << false;
+    QTest::newRow("Queue") << forward + forward << "queue" << true;
+    QTest::newRow("About, from Home") << push("AboutPage") << "about" << true;
+    QTest::newRow("About, from Players") << back + push("AboutPage") << "about" << true;
+    QTest::newRow("Browse") << push("BrowsePage") << "browse" << true;
+    QTest::newRow("Search") << push("SearchPage") << "search" << true;
+    QTest::newRow("Presets") << push("PresetsPage") << "presets" << true;
+    QTest::newRow("the settings") << push("PlayerSettingsPage") << "PlayerSettingsPage_" << true;
+    QTest::newRow("a page on the settings")
+            << push("PlayerSettingsPage") + "; " + push("LibraryPage") << "LibraryPage_" << true;
+    QTest::newRow("a dialog") << push("AddShareDialog") << "AddShareDialog_" << false;
+}
+
+// The app's own window on a player that plays, opened on Home. Not shown, as
+// there is no OpenGL here.
+class WindowCase
+{
+public:
+    WindowCase()
+    {
+        QVERIFY(player.listen());
+        player.serve(QStringLiteral("/SyncStatus"), "<SyncStatus etag=\"s\" name=\"Den\"/>");
+        player.setStatus("<status etag=\"e\"><state>play</state><title1>Song</title1></status>");
+        const QString host = QStringLiteral("127.0.0.1:%1").arg(player.port());
+        players.addManual(host);
+        players.setCurrentId(host);
+        view.rootContext()->setContextProperty(QStringLiteral("players"), &players);
+        view.rootContext()->setContextProperty(QStringLiteral("appVersion"), QStringLiteral("0"));
+        view.setSource(QUrl::fromLocalFile(
+                QStringLiteral(SWELL_SOURCE_DIR "/qml/harbour-swell.qml")));
+        QVERIFY(view.rootObject());
+        QTRY_COMPARE(page(), QStringLiteral("home"));
+        QTRY_VERIFY(is("pageStack.nextPage() !== null"));
+        QTRY_VERIFY(is("miniPlayer.open"));
+    }
+
+    QVariant run(const QString &code)
+    {
+        QQmlExpression expression(qmlContext(view.rootObject()), view.rootObject(), code);
+        const QVariant value = expression.evaluate();
+        if (expression.hasError())
+            QTest::qFail(qPrintable(expression.error().toString()), __FILE__, __LINE__);
+        return value;
+    }
+    bool is(const char *condition)
+    {
+        return run(QStringLiteral("(%1) === true").arg(QLatin1String(condition))).toBool();
+    }
+    // Its type for a page without a name.
+    QString page()
+    {
+        return run(QStringLiteral("pageStack.busy ? 'busy' : pageStack.currentPage.objectName"
+                                  " || String(pageStack.currentPage)")).toString();
+    }
+
+    FakePlayer player;
+    Swell::QmlPlayerModel players;
+    QQuickView view;
+};
+
+void TstQmlRuntime::miniPlayerOnEveryPage()
+{
+    QFETCH(QString, way);
+    QFETCH(QString, page);
+    QFETCH(bool, shown);
+    WindowCase c;
+    if (QTest::currentTestFailed())
+        return;
+    c.run(way);
+    QTRY_VERIFY(!c.is("pageStack.busy"));
+    QVERIFY2(c.page().startsWith(page), qPrintable(c.page()));
+    QTRY_COMPARE(c.is("miniPlayer.open"), shown);
+    QVERIFY(c.is("players.current.online && players.current.hasContent"));
+    if (!shown)
+        return;
+    c.run(QStringLiteral("miniPlayer.openNowPlaying()"));
+    QTRY_COMPARE(c.page(), QStringLiteral("nowPlaying"));
+    QTRY_VERIFY(!c.is("miniPlayer.open"));
+    // The next visit to Home stays there.
+    QVERIFY(c.is("pageStack.previousPage().openNowPlaying === false"));
+}
+
+void TstQmlRuntime::miniPlayerWhilePagesMove()
+{
+    WindowCase c;
+    if (QTest::currentTestFailed())
+        return;
+    // Between other pages it stays, and a tap does nothing.
+    c.run(QStringLiteral("pageStack.push(Qt.resolvedUrl('pages/LibraryPage.qml'))"));
+    QVERIFY(c.is("pageStack.busy && miniPlayer.open"));
+    c.run(QStringLiteral("miniPlayer.openNowPlaying()"));
+    QTRY_VERIFY(c.page().startsWith(QLatin1String("LibraryPage_")));
+    QVERIFY(c.is("pageStack.previousPage().openNowPlaying === false"));
+    c.run(QStringLiteral("pageStack.pop()"));
+    QVERIFY(c.is("pageStack.busy && miniPlayer.open"));
+    c.run(QStringLiteral("miniPlayer.openNowPlaying()"));
+    QTRY_COMPARE(c.page(), QStringLiteral("home"));
+    QVERIFY(c.is("miniPlayer.open"));
+
+    // From Home and Players it closes until the page is there.
+    c.run(QStringLiteral("pageStack.navigateBack()"));
+    QVERIFY(c.is("pageStack.busy && !miniPlayer.open"));
+    QTRY_COMPARE(c.page(), QStringLiteral("players"));
+    QVERIFY(c.is("miniPlayer.open"));
+}
+
+void TstQmlRuntime::miniPlayerNeedsSomethingToPlay()
+{
+    WindowCase c;
+    if (QTest::currentTestFailed())
+        return;
+    c.player.setStatus("<status etag=\"f\"><state>stop</state></status>");
+    QTRY_VERIFY(!c.is("miniPlayer.open"));
+    QVERIFY(c.is("players.current.online"));
+    c.player.setStatus("<status etag=\"g\"><state>play</state><title1>Song</title1></status>");
+    QTRY_VERIFY(c.is("miniPlayer.open"));
+}
+
 void TstQmlRuntime::queue()
 {
     QCOMPARE(call("queue"), QStringLiteral("true boolean number string boolean number"));
@@ -1558,6 +1696,9 @@ int main(int argc, char *argv[])
         qputenv("QT_QPA_PLATFORM", "minimal");
     // No session bus: the MPRIS player must never register on a real one.
     qputenv("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nonexistent");
+    // Nor the settings of an app on this device: they name real players.
+    QTemporaryDir config;
+    qputenv("XDG_CONFIG_HOME", QFile::encodeName(config.path()));
     QGuiApplication app(argc, argv);
     TstQmlRuntime test;
     return QTest::qExec(&test, argc, argv);
