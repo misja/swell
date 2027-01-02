@@ -47,6 +47,8 @@ DISTFILES += qml/harbour-swell.qml \
     qml/pages/SettingValue.qml \
     qml/pages/SettingSlider.qml \
     qml/pages/SettingComboBox.qml \
+    qml/pages/SettingSwitch.qml \
+    qml/pages/RestartDialog.qml \
     rpm/harbour-swell.changes.run \
     rpm/harbour-swell.spec \
     translations/*.ts \

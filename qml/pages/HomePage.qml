@@ -138,6 +138,9 @@ Page {
                     if (_player.availability === Player.Updating) {
                         return qsTr("Updating firmware")
                     }
+                    if (_player.availability === Player.Restarting) {
+                        return qsTr("Restarting")
+                    }
                     return qsTr("Not reachable. Pull down to pick another player.")
                 }
             }

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // The current player's settings, from Home's pull-down menu: the way to its name
 // and display (spec 014), inputs (spec 012), music library (spec 011) and audio
-// settings (spec 013), and firmware (spec 006): whether the player offers an
-// update, starting it, and how it goes.
+// settings (spec 013), a restart (spec 015), and firmware (spec 006): whether the
+// player offers an update, starting it, and how it goes.
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import Swell 1.0
@@ -39,12 +39,23 @@ Page {
         anchors.fill: parent
         contentHeight: column.height + Theme.paddingLarge
 
+        PullDownMenu {
+            visible: page._hasSettings && _player.canRestart
+
+            MenuItem {
+                text: qsTr("Restart player")
+                onClicked: pageStack.push(Qt.resolvedUrl("RestartDialog.qml"), { player: _player })
+            }
+        }
+
         Column {
             id: column
             width: parent.width
 
             PageHeader {
                 title: _player ? (_player.name !== "" ? _player.name : _player.host) : ""
+                description: _player && _player.availability === Player.Restarting
+                             ? qsTr("Restarting") : ""
             }
 
             DetailItem {

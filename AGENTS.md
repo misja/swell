@@ -1,6 +1,6 @@
 # Agent instructions — Sailfish workspace
 
-Baseline version: 2.2.0 (2027-01-01).
+Baseline version: 2.2.1 (2027-01-02).
 
 Instructions for coding assistants. Contributors start with CONTRIBUTING.md;
 the reasons behind these rules are in docs/development/principles.md, the
@@ -55,7 +55,8 @@ crypto do not apply to Swell.
   open risk. Specs list every end state of a stateful feature; results say
   what ran on the device and what on a double.
 - A design for a screen starts from a page of Jolla's apps and the app's own
-  pages that do the same, with screenshots of both, and names the differences.
+  pages that do the same, with screenshots of both, and names the differences,
+  texts included.
   It says what the user sees while a request runs, after it fails and when the
   value changes elsewhere.
 - Support only the project's recorded target versions: add no version checks,

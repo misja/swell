@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
-// Feature 006: the firmware check, starting an update, and a player that
-// updates, against the in-process FakePlayer. The documents follow azzurro's
-// observations and the answer of a real player (spec.md); none of this is in
-// the API.
+// Features 006 and 015: the firmware check, starting an update, a player that
+// updates, and a restart, against the in-process FakePlayer. The documents follow
+// azzurro's observations and the answers of a real player (the specs); of all this
+// the API has only the restart.
 #include <QtTest>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
@@ -83,6 +83,8 @@ Client::Timing fast()
 
 } // namespace
 
+static const QString REBOOT = QStringLiteral("/reboot");
+
 class TstFirmware : public QObject
 {
     Q_OBJECT
@@ -130,7 +132,28 @@ private slots:
     void canStartUpgradeFollowsItsParts();
     void becomingAFixedSecondaryHidesTheOffer();
 
+    // A restart (spec 015).
+    void theMeasuredRestart();
+    void aRestartIsSentOnce_data();
+    void aRestartIsSentOnce();
+    void aRestartThatIsNotAccepted_data();
+    void aRestartThatIsNotAccepted();
+    void noRestartDuringAnUpdate();
+    void aRestartWithoutAnAnswerToTheCheck();
+    void offlineDuringTheCheck();
+    void anotherPlayerDuringTheCheck();
+    void noUpdateWhileARestartIsAsked();
+    void aRestartThatDoesNotHappen();
+    void anAnswerBeforeItGoesAway();
+    void thePollsFromBeforeARestartEnd();
+    void aRestartThatTakesTooLong();
+    void aStopEndsARestart_data();
+    void aStopEndsARestart();
+    void aRestartOfAPlayerNotCurrentAnymore();
+
 private:
+    void startForRestart(int boundMs = 30000);
+    int restarts() const { return m_player->requests(REBOOT).size(); }
     void startClient(const Client::Timing &timing = fast());
     void startWithOffer();
     // How many starts reached the player; -1000 once anything else but a
@@ -441,7 +464,7 @@ void TstFirmware::whyTheStartHasItsOwnSocket()
 {
     // Qt 5.6's QNetworkAccessManager sends a request again when the server
     // reads it and closes without a byte (spec 006, Facts, Qt). If this ever
-    // fails, the reason for OneShotGet is gone.
+    // fails, the reason for OneShotRequest is gone.
     m_player->silenceIf(QStringLiteral("/upgrade"), isStart, FakePlayer::Drop);
     QNetworkReply *reply = m_nam->get(QNetworkRequest(QUrl(
             QStringLiteral("http://127.0.0.1:%1/upgrade?upgrade=this").arg(m_player->port()))));
@@ -964,6 +987,334 @@ void TstFirmware::becomingAFixedSecondaryHidesTheOffer()
     QVERIFY(m_client->canStartUpgrade());
     QCOMPARE(changed.count(), 2);
     QCOMPARE(canStart.count(), 2);
+}
+
+// The player's port 80 is the same double here.
+void TstFirmware::startForRestart(int boundMs)
+{
+    Client::Timing t = fast();
+    t.restartQuietMs = 400;
+    t.restartBoundMs = boundMs;
+    m_player->handlePost(REBOOT, [](const QUrlQuery &, const QByteArray &) {
+        return qMakePair(200, QByteArray());
+    });
+    startClient(t);
+    m_client->setWebPort(m_player->port());
+    QTRY_VERIFY(m_client->online());
+    QTRY_VERIFY(m_client->upgradeChecked());
+    QVERIFY(m_client->canRestart());
+}
+
+void TstFirmware::theMeasuredRestart()
+{
+    // As measured on the NAD C 379 (specs/015-library-restart/evidence.md): 200 at
+    // once, it still answers for a moment, refuses, is silent, and is back with a
+    // status without a state, then stop. Only the times are shorter.
+    startForRestart();
+    QSignalSpy failed(m_client, &Client::commandFailed);
+    QSignalSpy can(m_client, &Client::canRestartChanged);
+    const int checks = m_player->requests(QStringLiteral("/upgrade")).size();
+    m_client->restart();
+    QVERIFY(!m_client->canRestart());
+    QCOMPARE(m_client->availability(), Client::Online);
+    QTRY_COMPARE(m_client->availability(), Client::Restarting);
+    QCOMPARE(can.size(), 1);
+    QVERIFY(!m_client->canRestart());
+    QCOMPARE(m_player->requests(QStringLiteral("/upgrade")).size(), checks + 1);
+    const FakePlayer::Request request = m_player->requests(REBOOT).value(0);
+    QCOMPARE(request.method, QByteArray("POST"));
+    QCOMPARE(request.body, QByteArray("yes=1"));
+    QCOMPARE(request.contentType, QByteArray("application/x-www-form-urlencoded"));
+    QTest::qWait(200);
+    QCOMPARE(m_client->availability(), Client::Restarting);
+
+    m_player->close();
+    QTest::qWait(600);
+    QCOMPARE(m_client->availability(), Client::Restarting);
+    const auto all = [](const QUrlQuery &) { return true; };
+    m_player->silenceIf(QStringLiteral("/Status"), all, FakePlayer::Hold);
+    m_player->silenceIf(QStringLiteral("/SyncStatus"), all, FakePlayer::Hold);
+    QVERIFY(m_player->listen(m_player->port()));
+    QTest::qWait(500);
+    QCOMPARE(m_client->availability(), Client::Restarting);
+    m_player->close();
+
+    m_player->stopSilence(QStringLiteral("/Status"));
+    m_player->stopSilence(QStringLiteral("/SyncStatus"));
+    m_player->setStatus("<status etag=\"r1\"><syncStat>s1</syncStat></status>");
+    QVERIFY(m_player->listen(m_player->port()));
+    QTRY_COMPARE(m_client->availability(), Client::Online);
+    QVERIFY(m_client->canRestart());
+    m_player->setStatus(status("r2"));
+    QTRY_COMPARE(m_client->status().state, QStringLiteral("stop"));
+    QCOMPARE(restarts(), 1);
+    QCOMPARE(failed.size(), 0);
+
+    // Away again later is not a restart.
+    m_player->close();
+    QTRY_COMPARE(m_client->availability(), Client::Offline);
+}
+
+void TstFirmware::aRestartIsSentOnce_data()
+{
+    QTest::addColumn<int>("how");
+    QTest::newRow("closed without an answer") << int(FakePlayer::Drop);
+    QTest::newRow("kept open") << int(FakePlayer::Hold);
+}
+
+void TstFirmware::aRestartIsSentOnce()
+{
+    // Without an answer it counts as sent (invented: that a player does this).
+    QFETCH(int, how);
+    startForRestart();
+    m_player->stopHandling(REBOOT);
+    m_player->silenceIf(REBOOT, [](const QUrlQuery &) { return true; }, FakePlayer::Silence(how));
+    QSignalSpy failed(m_client, &Client::commandFailed);
+    m_client->restart();
+    m_client->restart();   // refused: one runs
+    QCOMPARE(failed.size(), 1);
+    QTRY_COMPARE(m_client->availability(), Client::Restarting);
+    QTRY_COMPARE(m_client->availability(), Client::Online);
+    QTest::qWait(300);
+    QCOMPARE(restarts(), 1);
+    QCOMPARE(failed.size(), 1);
+}
+
+void TstFirmware::aRestartThatIsNotAccepted_data()
+{
+    QTest::addColumn<int>("http");   // 0: nothing listens there
+    QTest::newRow("an error") << 500;
+    QTest::newRow("not there") << 404;
+    QTest::newRow("no connection") << 0;
+}
+
+void TstFirmware::aRestartThatIsNotAccepted()
+{
+    QFETCH(int, http);   // invented
+    startForRestart();
+    if (http) {
+        m_player->failWith(REBOOT, http);
+    } else {
+        FakePlayer gone;
+        QVERIFY(gone.listen());
+        m_client->setWebPort(gone.port());
+        gone.close();
+    }
+    QSignalSpy failed(m_client, &Client::commandFailed);
+    QSignalSpy availability(m_client, &Client::availabilityChanged);
+    m_client->restart();
+    QTRY_COMPARE(failed.size(), 1);
+    QCOMPARE(failed.at(0).at(0).toString(), REBOOT);
+    QVERIFY(m_client->canRestart());
+    QTest::qWait(300);
+    QCOMPARE(availability.size(), 0);
+}
+
+void TstFirmware::noRestartDuringAnUpdate()
+{
+    startForRestart();
+    m_player->serve(QStringLiteral("/upgrade"), check(true, true));
+    QSignalSpy refused(m_client, &Client::restartRefused);
+    QSignalSpy failed(m_client, &Client::commandFailed);
+    m_client->restart();
+    QTRY_COMPARE(refused.size(), 1);
+    QCOMPARE(m_client->availability(), Client::Updating);
+    QVERIFY(!m_client->canRestart());
+    QTest::qWait(300);
+    QCOMPARE(restarts(), 0);
+    QCOMPARE(failed.size(), 0);
+}
+
+void TstFirmware::aRestartWithoutAnAnswerToTheCheck()
+{
+    // A player that is just back does not answer it (spec 006). It is not waited
+    // for as long as the check every hour is.
+    startForRestart();
+    m_player->silenceIf(QStringLiteral("/upgrade"), [](const QUrlQuery &) { return true; },
+                        FakePlayer::Hold);
+    Client::Timing t = fast();
+    t.commandTimeoutMs = 300;
+    t.upgradeTimeoutMs = 60000;
+    m_client->setTiming(t);
+    m_client->restart();
+    QTRY_COMPARE(restarts(), 1);
+    QTRY_COMPARE(m_client->availability(), Client::Restarting);
+}
+
+void TstFirmware::offlineDuringTheCheck()
+{
+    startForRestart();
+    m_player->delay(QStringLiteral("/upgrade"), 1500);
+    QSignalSpy failed(m_client, &Client::commandFailed);
+    m_client->restart();
+    QTRY_COMPARE(m_player->requests(QStringLiteral("/upgrade")).size(), 2);
+    m_player->failWith(QStringLiteral("/Status"), 500);
+    m_player->failWith(QStringLiteral("/SyncStatus"), 500);
+    QTRY_COMPARE(m_client->availability(), Client::Offline);
+    QTRY_COMPARE(failed.size(), 1);
+    QVERIFY(!m_client->canRestart());
+    QCOMPARE(restarts(), 0);
+}
+
+void TstFirmware::anotherPlayerDuringTheCheck()
+{
+    startForRestart();
+    m_client->setSyncWatch(true);   // it stays, as a member of the other's group
+    m_player->delay(QStringLiteral("/upgrade"), 300);
+    QSignalSpy failed(m_client, &Client::commandFailed);
+    m_client->restart();
+    m_client->setStatusPolling(false);
+    QTest::qWait(600);
+    QCOMPARE(restarts(), 0);
+    QCOMPARE(failed.size(), 0);
+    m_client->setStatusPolling(true);
+    QTRY_VERIFY(m_client->canRestart());
+}
+
+void TstFirmware::noUpdateWhileARestartIsAsked()
+{
+    m_player->serve(QStringLiteral("/upgrade"), check(true, false, "4.18.20"));
+    startForRestart();
+    QVERIFY(m_client->canStartUpgrade());
+    m_client->restart();
+    QVERIFY(!m_client->canStartUpgrade());
+    m_client->startUpgrade(QStringLiteral("4.18.20"));
+    QTRY_COMPARE(m_client->availability(), Client::Restarting);
+    QTRY_VERIFY(m_client->canStartUpgrade());
+    QCOMPARE(starts(), 0);
+
+    // Nor the other way round.
+    m_client->startUpgrade(QStringLiteral("4.18.20"));
+    QCOMPARE(m_client->upgradePhase(), Client::UpgradeChecking);
+    QVERIFY(!m_client->canRestart());
+    m_client->restart();
+    QTRY_COMPARE(starts(), 1);
+    QCOMPARE(restarts(), 1);
+}
+
+void TstFirmware::aRestartThatDoesNotHappen()
+{
+    // Accepted, but the player stays (invented).
+    startForRestart();
+    m_client->restart();
+    QTRY_COMPARE(m_client->availability(), Client::Restarting);
+    QTRY_COMPARE(m_client->availability(), Client::Online);
+    QVERIFY(m_client->canRestart());
+}
+
+void TstFirmware::anAnswerBeforeItGoesAway()
+{
+    // Another player chosen and this one again, at once: the player still answers,
+    // and is not asked yet.
+    startForRestart();
+    Client::Timing t = fast();
+    t.restartQuietMs = 2000;
+    m_client->setTiming(t);
+    m_client->restart();
+    QTRY_COMPARE(m_client->availability(), Client::Restarting);
+    m_client->setStatusPolling(false);
+    const int before = m_player->requests(QStringLiteral("/Status")).size();
+    m_client->setStatusPolling(true);
+    QTest::qWait(500);
+    QCOMPARE(m_player->requests(QStringLiteral("/Status")).size(), before);
+
+    // What the watch reads then does not end the restart.
+    m_client->setStatusPolling(false);
+    m_client->setSyncWatch(true);
+    QTRY_COMPARE_WITH_TIMEOUT(m_client->availability(), Client::Online, 1000);
+    m_player->close();
+    QTRY_COMPARE(m_client->availability(), Client::Restarting);
+}
+
+void TstFirmware::thePollsFromBeforeARestartEnd()
+{
+    // The player holds both; what it answers as the sound stops is not its return,
+    // and a connection it left behind is not waited for.
+    startForRestart();
+    Client::Timing t = fast();
+    t.restartQuietMs = 2000;
+    m_client->setTiming(t);
+    m_client->setSyncWatch(true);
+    const QString sync = QStringLiteral("/SyncStatus");
+    QTRY_VERIFY(!m_player->requests(sync).isEmpty()
+                && m_player->requests(sync).last().query.hasQueryItem(QStringLiteral("etag")));
+    QTest::qWait(350);
+    m_client->restart();
+    QTRY_COMPARE(m_client->availability(), Client::Restarting);
+    const int polls = m_player->requests(QStringLiteral("/Status")).size();
+    const int watches = m_player->requests(sync).size();
+    m_player->setStatus(status("stopped"));
+    QTRY_VERIFY(m_player->requests(sync).size() > watches);
+    QVERIFY(!m_player->requests(sync).last().query.hasQueryItem(QStringLiteral("etag")));
+    QTest::qWait(700);
+    QCOMPARE(m_client->availability(), Client::Restarting);
+    QCOMPARE(m_player->requests(QStringLiteral("/Status")).size(), polls);
+}
+
+void TstFirmware::aRestartThatTakesTooLong()
+{
+    startForRestart(3000);
+    Client::Timing t = fast();
+    t.restartQuietMs = 400;
+    t.restartBoundMs = 3000;
+    t.backoffInitialMs = t.backoffMaxMs = 20000;   // it does not wait for the next poll
+    m_client->setTiming(t);
+    m_client->restart();
+    QTRY_COMPARE(m_client->availability(), Client::Restarting);
+    m_player->close();
+    QTest::qWait(2000);
+    QCOMPARE(m_client->availability(), Client::Restarting);
+    QTRY_COMPARE(m_client->availability(), Client::Offline);
+}
+
+void TstFirmware::aStopEndsARestart_data()
+{
+    QTest::addColumn<QString>("slow");
+    QTest::newRow("during the check") << QStringLiteral("/upgrade");
+    QTest::newRow("before its answer") << REBOOT;
+    QTest::newRow("while it restarts") << QString();
+}
+
+void TstFirmware::aStopEndsARestart()
+{
+    QFETCH(QString, slow);
+    startForRestart();
+    if (!slow.isEmpty())
+        m_player->delay(slow, 300);
+    const int before = m_player->requests(slow).size();
+    QSignalSpy failed(m_client, &Client::commandFailed);
+    m_client->restart();
+    if (slow.isEmpty())
+        QTRY_COMPARE(m_client->availability(), Client::Restarting);
+    else
+        QTRY_COMPARE(m_player->requests(slow).size(), before + 1);
+    m_client->stop();
+    QVERIFY(m_client->availability() != Client::Restarting);
+    QTest::qWait(500);
+    QVERIFY(m_client->availability() != Client::Restarting);
+    QCOMPARE(restarts(), slow == QLatin1String("/upgrade") ? 0 : 1);
+    QCOMPARE(failed.size(), 0);
+    m_client->start();
+    QTRY_VERIFY(m_client->canRestart());
+}
+
+void TstFirmware::aRestartOfAPlayerNotCurrentAnymore()
+{
+    // Another player was chosen: only the watch reads this one (Players).
+    startForRestart();
+    m_client->setSyncWatch(true);
+    m_client->restart();
+    QTRY_COMPARE(m_client->availability(), Client::Restarting);
+    m_client->setStatusPolling(false);
+    m_player->close();
+    QTest::qWait(600);
+    QCOMPARE(m_client->availability(), Client::Restarting);
+    QVERIFY(m_player->listen(m_player->port()));
+    QTRY_COMPARE(m_client->availability(), Client::Online);
+
+    // Away again later is not a restart.
+    m_player->close();
+    QTRY_COMPARE(m_client->availability(), Client::Offline);
 }
 
 QTEST_MAIN(TstFirmware)

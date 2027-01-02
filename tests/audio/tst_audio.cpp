@@ -56,9 +56,12 @@ private slots:
     void aPageReadRightAfterTheOther();
     void thePagesDoNotMix();
     void aStopEndsTheChangesOfBothPages();
+    void theLibrarysSettingsAreSent();
+    void aLibrarySettingThatIsRefused();
 
 private:
     QByteArray page() const;
+    QByteArray libraryPage() const;
     QByteArray playerPage() const;
     QString playerValue(const QString &key) const;
     void readPlayer();
@@ -93,7 +96,9 @@ static QHash<QString, QString> defaults()
              { BASS, QStringLiteral("0") },
              { QStringLiteral("nodename"), QStringLiteral("Den") },
              { QStringLiteral("ledbrightness"), QStringLiteral("default") },
-             { QStringLiteral("lcd-volumedisplay"), QStringLiteral("OFF") } };
+             { QStringLiteral("lcd-volumedisplay"), QStringLiteral("OFF") },
+             { QStringLiteral("resizeall"), QStringLiteral("ON") },
+             { QStringLiteral("server"), QStringLiteral("OFF") } };
 }
 
 // As measured, without some of the settings. "broken" is invented.
@@ -149,6 +154,18 @@ QByteArray TstAudio::playerPage() const
             + value("lcd-volumedisplay") + "\"/></menuGroup></settings>";
 }
 
+// As measured (spec 015), shortened.
+QByteArray TstAudio::libraryPage() const
+{
+    const auto setting = [this](const char *key) {
+        return QByteArray("<setting name=\"") + key
+                + "\" url=\"/setting\" class=\"boolean\" value=\""
+                + m_values.value(QString::fromLatin1(key)).toUtf8() + "\"/>";
+    };
+    return "<settings pageId=\"library\"><menuGroup id=\"library\">" + setting("resizeall")
+            + setting("server") + "</menuGroup></settings>";
+}
+
 QString TstAudio::playerValue(const QString &key) const
 {
     for (const Setting &s : m_client->playerSettings()) {
@@ -183,6 +200,8 @@ void TstAudio::init()
     m_player->handle(SETTINGS, [this](const QUrlQuery &query) {
         if (query.queryItemValue(QStringLiteral("id")) == QLatin1String("player"))
             return playerPage();
+        if (query.queryItemValue(QStringLiteral("id")) == QLatin1String("library"))
+            return libraryPage();
         if (query.queryItemValue(QStringLiteral("id")) != QLatin1String("audio"))
             return QByteArray("<settings><menuGroup id=\"capture\"/></settings>");
         const QByteArray xml = page();
@@ -885,6 +904,38 @@ void TstAudio::aStopEndsTheChangesOfBothPages()
     QCOMPARE(sent(SETTINGS), 4);
     QCOMPARE(sent(SETTING), 2);
     QCOMPARE(failed.size(), 0);
+}
+
+void TstAudio::theLibrarysSettingsAreSent()
+{
+    m_client->refreshLibrarySettings();
+    QTRY_COMPARE(m_client->libraryState(), Client::SourcesRead);
+    QCOMPARE(m_player->requests(SETTINGS).value(0).target, QByteArray("/Settings?id=library"));
+    QCOMPARE(m_client->librarySettings().size(), 2);
+    QSignalSpy failed(m_client, &Client::commandFailed);
+    QSignalSpy others(m_client, &Client::playerSettingsChanged);
+    m_client->setLibrarySetting(QStringLiteral("server"), QStringLiteral("ON"));
+    m_client->setLibrarySetting(QStringLiteral("resizeall"), QStringLiteral("OFF"));
+    QVERIFY(m_client->libraryBusy());
+    QCOMPARE(m_client->libraryPending().size(), 2);
+    QTRY_VERIFY(!m_client->libraryBusy());
+    QCOMPARE(posted(), (QList<QByteArray> { "server=ON", "resizeall=OFF" }));
+    QCOMPARE(m_client->librarySettings().at(0).value, QStringLiteral("OFF"));
+    QCOMPARE(m_client->librarySettings().at(1).value, QStringLiteral("ON"));
+    QCOMPARE(failed.size() + others.size(), 0);
+}
+
+void TstAudio::aLibrarySettingThatIsRefused()
+{
+    m_client->refreshLibrarySettings();
+    QTRY_COMPARE(m_client->libraryState(), Client::SourcesRead);
+    m_player->failWith(SETTING, 500);   // invented
+    QSignalSpy failed(m_client, &Client::commandFailed);
+    m_client->setLibrarySetting(QStringLiteral("server"), QStringLiteral("ON"));
+    QTRY_VERIFY(!m_client->libraryBusy());
+    QCOMPARE(failed.size(), 1);
+    QVERIFY(m_client->libraryPending().isEmpty());
+    QCOMPARE(m_client->librarySettings().at(1).value, QStringLiteral("OFF"));
 }
 
 QTEST_GUILESS_MAIN(TstAudio)

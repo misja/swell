@@ -92,6 +92,10 @@ class Client : public QObject
     // The same for playerSettings (spec 014).
     Q_PROPERTY(SourcesState playerState READ playerState NOTIFY playerSettingsChanged)
     Q_PROPERTY(bool playerBusy READ playerBusy NOTIFY playerBusyChanged)
+    // The same for librarySettings (spec 015).
+    Q_PROPERTY(SourcesState libraryState READ libraryState NOTIFY librarySettingsChanged)
+    Q_PROPERTY(bool libraryBusy READ libraryBusy NOTIFY libraryBusyChanged)
+    Q_PROPERTY(bool canRestart READ canRestart NOTIFY canRestartChanged)
     Q_PROPERTY(GroupRole groupRole READ groupRole NOTIFY syncStatusChanged)
     Q_PROPERTY(QString groupName READ groupName NOTIFY syncStatusChanged)
     Q_PROPERTY(bool primaryReconnecting READ primaryReconnecting NOTIFY syncStatusChanged)
@@ -113,7 +117,8 @@ public:
         Online,
         Offline,      // was reachable, or could not be reached; retrying
         NotAPlayer,   // answered, but not with BluOS documents; retrying slowly
-        Updating      // a firmware update runs; /SyncStatus is read until it is back
+        Updating,     // a firmware update runs; /SyncStatus is read until it is back
+        Restarting    // restart() was sent and the player has not answered since
     };
     Q_ENUM(Availability)
 
@@ -177,6 +182,11 @@ public:
         // ends Updating once this has passed (as azzurro allows an
         // unanswered start).
         int upgradeStartBoundMs = 300000;
+        // After a restart was sent the player still answers for a moment: the
+        // first poll waits this long. Measured: refused from 2 s, back at 20 s.
+        int restartQuietMs = 10000;
+        // No longer Restarting when it stays away for this long (invented).
+        int restartBoundMs = 120000;
     };
 
     Client(QNetworkAccessManager *nam, const QString &host, int port = 11000,
@@ -246,7 +256,7 @@ public:
     // this client has not sent a start before; and only after a new check
     // says that version is available and not in progress. Otherwise
     // upgradeStartRefused() and nothing is sent. The start is sent once,
-    // never retried, on its own connection (OneShotGet).
+    // never retried, on its own connection (OneShotRequest).
     Q_INVOKABLE void startUpgrade(const QString &version);
     UpgradePhase upgradePhase() const { return m_upgradePhase; }
     // A start was sent and the player has not yet run another version.
@@ -256,7 +266,7 @@ public:
     // condition an app uses for every way of starting. Every
     // input of upgradeStartAllowed() and upgradeAvailable() must change with
     // one of the signals connected in the constructor, or call
-    // updateCanStartUpgrade().
+    // updateCanFlags().
     bool canStartUpgrade() const { return m_canStartUpgrade; }
     // The firmware version when the start was sent.
     QString upgradeStartFirmware() const { return m_upgradeStartFirmware; }
@@ -328,6 +338,15 @@ public:
     SourcesState playerState() const { return m_playerPage.state; }
     bool playerBusy() const { return m_playerPage.busy; }
     QHash<QString, QString> playerPending() const { return pendingOf(m_playerPage); }
+    // The same for its music library, see refreshLibrarySettings.
+    QList<Setting> librarySettings() const { return m_libraryPage.items; }
+    SourcesState libraryState() const { return m_libraryPage.state; }
+    bool libraryBusy() const { return m_libraryPage.busy; }
+    QHash<QString, QString> libraryPending() const { return pendingOf(m_libraryPage); }
+    // Whether restart() would send now.
+    bool canRestart() const { return m_canRestart; }
+    // For a double, which cannot listen on port 80.
+    void setWebPort(int port) { m_webPort = port; }
 
     // The handlers of these reads run only while context exists, as with
     // QTimer::singleShot(msec, context, functor), and never before the call
@@ -459,6 +478,17 @@ public slots:
     {
         setSetting(m_playerPage, key, value);
     }
+    // The same for /Settings?id=library, without the shares (refreshShares).
+    void refreshLibrarySettings() { refresh(m_libraryPage); }
+    void setLibrarySetting(const QString &key, const QString &value)
+    {
+        setSetting(m_libraryPage, key, value);
+    }
+    // Restarts the player (API 9.1): POST /reboot on port 80, sent once and never
+    // again. Not while it updates: the player is asked first. availability is then
+    // Restarting until it answers again, or restartBoundMs have passed.
+    // commandFailed when it cannot be sent, or the player refuses.
+    Q_INVOKABLE void restart();
     // Sets the mode with this value, one of bluetoothModes, with POST
     // /audiomodes. The value sent is then the current one: a read right after
     // can still give the old one (measured). The inputs are read again. Nothing
@@ -554,6 +584,11 @@ signals:
     void audioBusyChanged();
     void playerSettingsChanged();
     void playerBusyChanged();
+    void librarySettingsChanged();
+    void libraryBusyChanged();
+    void canRestartChanged();
+    // restart() sent nothing: the player updates.
+    void restartRefused();
     // A command request failed; the poll keeps running.
     void commandFailed(const QString &path, const QString &error);
     // A removal was not sent because the queue no longer matched.
@@ -650,6 +685,8 @@ private:
     // Whether a source change may be sent; commandFailed when not.
     bool canChangeSources(const QString &path);
     void setSourcesBusy(bool busy);
+    void onRestartAnswer(bool written, int status);
+    void setRestartAsked(bool asked);
     struct SettingChange {
         QString key;
         QString value;
@@ -715,12 +752,14 @@ private:
     // evidence: the player itself shows an update (not just a start sent).
     void enterUpdating(bool evidence = true);
     bool upgradeStartAllowed() const;
-    void updateCanStartUpgrade();
+    void updateCanFlags();
     void cancelUpgradeStart();
     void sendUpgradeStart();
     void noteUpgradeEvidence(UpgradePhase phase);
     void setUpgradePhase(UpgradePhase phase);
-    void fetchUpgradeCheck(const std::function<void(const UpgradeCheck &)> &done);
+    // Without timeoutMs it waits upgradeTimeoutMs.
+    void fetchUpgradeCheck(const std::function<void(const UpgradeCheck &)> &done,
+                           int timeoutMs = 0);
     void takeUpgradeCheck(const UpgradeCheck &check);
     void nextGroupCommand();
     void setGroupBusy(bool busy);
@@ -783,6 +822,14 @@ private:
                          &Client::audioBusyChanged };
     EditedPage m_playerPage { QStringLiteral("player"), &Client::playerSettingsChanged,
                               &Client::playerBusyChanged };
+    EditedPage m_libraryPage { QStringLiteral("library"), &Client::librarySettingsChanged,
+                               &Client::libraryBusyChanged };
+    int m_webPort = 80;
+    bool m_restartAsked = false;    // from restart() to the player's answer
+    int m_restartGeneration = 0;
+    bool m_canRestart = false;
+    QTimer m_restartTimer;          // runs while the player restarts
+    QElapsedTimer m_restartSentAt;
     QString m_presetsPrid;
     bool m_presetsCurrent = false;
     bool m_presetMoving = false;

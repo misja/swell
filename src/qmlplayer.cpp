@@ -16,6 +16,7 @@ QmlPlayer::QmlPlayer(QNetworkAccessManager *nam, const QString &host, int port, 
     connect(this, &BluOS::Client::sourceSettingsChanged, this, &QmlPlayer::updateSourceSettings);
     connect(this, &BluOS::Client::audioSettingsChanged, this, &QmlPlayer::updateAudioSettings);
     connect(this, &BluOS::Client::playerSettingsChanged, this, &QmlPlayer::updatePlayerSettings);
+    connect(this, &BluOS::Client::librarySettingsChanged, this, &QmlPlayer::updateLibrarySettings);
 }
 
 void QmlPlayer::updatePresets()
@@ -167,6 +168,12 @@ void QmlPlayer::updatePlayerSettings()
     emit qmlPlayerSettingsChanged();
 }
 
+void QmlPlayer::updateLibrarySettings()
+{
+    m_qmlLibrarySettings = settingsMap(withPending(librarySettings(), libraryPending()));
+    emit qmlLibrarySettingsChanged();
+}
+
 void QmlPlayer::switchSourceSetting(const QString &id, const QString &key, bool on)
 {
     setSourceSetting(id, key, on ? QStringLiteral("ON") : QStringLiteral("OFF"));
@@ -180,6 +187,11 @@ void QmlPlayer::switchAudioSetting(const QString &key, bool on)
 void QmlPlayer::switchPlayerSetting(const QString &key, bool on)
 {
     setPlayerSetting(key, on ? QStringLiteral("ON") : QStringLiteral("OFF"));
+}
+
+void QmlPlayer::switchLibrarySetting(const QString &key, bool on)
+{
+    setLibrarySetting(key, on ? QStringLiteral("ON") : QStringLiteral("OFF"));
 }
 
 void QmlPlayer::setAudioRange(const QString &key, int lowest, int highest)
