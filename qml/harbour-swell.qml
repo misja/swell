@@ -27,6 +27,7 @@ ApplicationWindow {
             console.warn("Command", path, "failed:", error)
             Notices.show(qsTr("The player did not accept that."), Notice.Short)
         }
+        onRestartRefused: Notices.show(qsTr("The player is updating."), Notice.Short)
         onShareAddFailed: {
             console.warn("Share not added, reason", error)
             if (error === Player.ShareExists) {

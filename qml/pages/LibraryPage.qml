@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // The music library of the current player: its network shares and reindexing
-// (spec 011).
+// (spec 011), and its settings (spec 015).
 import QtQuick 2.0
 import Sailfish.Silica 1.0
 import Swell 1.0
@@ -14,14 +14,22 @@ Page {
     readonly property bool _unreachable: _hasLibrary && !_player.online && !_player.sharesRead
     readonly property bool _canChangeShares: _player !== null && _player.online
                                              && !_player.sharesBusy && !removeRemorse.active
+    readonly property var _settings: _hasLibrary && !_unreachable ? _player.librarySettings
+                                                                     : ({})
+    readonly property var _settingKeys: ["resizeall", "server"]
     // The share last sent, for the dialog after a failed add; never the password.
     property var _lastShare: ({})
 
     allowedOrientations: Orientation.All
 
-    function _refreshShares() {
+    function _shown(key) {
+        return _settings[key] !== undefined && !_settings[key].hidden
+    }
+
+    function _refresh() {
         if (status === PageStatus.Active && _hasLibrary) {
             _player.refreshShares()
+            _player.refreshLibrarySettings()
         }
     }
 
@@ -65,7 +73,7 @@ Page {
 
     Connections {
         target: _player
-        onAvailabilityChanged: page._refreshShares()
+        onAvailabilityChanged: page._refresh()
         onShareAdded: {
             page._lastShare = {}
             Notices.show(qsTr("Share added"), Notice.Short)
@@ -74,11 +82,11 @@ Page {
     // What was typed belongs to the player it was for.
     on_PlayerChanged: {
         _lastShare = {}
-        _refreshShares()
+        _refresh()
     }
     on_HasLibraryChanged: _closeWithoutLibrary()
     onStatusChanged: {
-        _refreshShares()
+        _refresh()
         _closeWithoutLibrary()
     }
 
@@ -160,6 +168,21 @@ Page {
                 color: Theme.highlightColor
                 text: qsTr("Indexing")
                 visible: page._hasLibrary && !page._unreachable && page._player.indexing > 0
+            }
+
+            SectionHeader {
+                text: qsTr("Settings")
+                visible: page._settingKeys.some(page._shown)
+            }
+            Repeater {
+                model: page._settingKeys
+
+                SettingSwitch {
+                    setting: page._shown(modelData) ? page._settings[modelData] : null
+                    enabled: page._player !== null && page._player.online && setting !== null
+                             && setting.available
+                    onClicked: page._player.switchLibrarySetting(modelData, !checked)
+                }
             }
         }
 

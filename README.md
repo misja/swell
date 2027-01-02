@@ -17,10 +17,11 @@ A Sailfish OS controller for BluOS players.
   volume limits and subwoofers
 - Rename a player, and set its indicator brightness and how its display shows the
   volume
-- Add and remove the network shares of the music library, and reindex it
+- Add and remove the network shares of the music library, reindex it, and set artwork
+  optimization and server mode
 - Group players, with group volume and each player's own volume
 - Control playback from the cover and the lock screen
-- Update a player's firmware
+- Restart a player, and update its firmware
 
 Players are found automatically, or added by their address.
 

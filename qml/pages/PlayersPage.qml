@@ -73,6 +73,7 @@ Page {
         case Player.Offline: return qsTr("Not reachable")
         case Player.NotAPlayer: return qsTr("Not a BluOS player")
         case Player.Updating: return qsTr("Updating firmware")
+        case Player.Restarting: return qsTr("Restarting")
         }
         return ""
     }

@@ -120,15 +120,9 @@ Page {
                 description: qsTr("Audio")
             }
 
-            TextSwitch {
-                // Not visible, which is false while the page is covered too.
-                readonly property bool _present: page._shown("eq-switch")
-
-                visible: _present
+            SettingSwitch {
+                setting: page._shown("eq-switch") ? page._settings["eq-switch"] : null
                 enabled: page._enabled("eq-switch")
-                text: _present ? page._settings["eq-switch"].label : ""
-                checked: _present && page._settings["eq-switch"].value
-                automaticCheck: false   // follows the player
                 onClicked: page.player.switchAudioSetting("eq-switch", !checked)
             }
 

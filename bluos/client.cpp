@@ -65,7 +65,7 @@ Client::Client(QNetworkAccessManager *nam, const QString &host, int port, QObjec
     m_sourceSettingsTimer.setSingleShot(true);
     m_sourceSettingsTimer.setTimerType(Qt::PreciseTimer);
     connect(&m_sourceSettingsTimer, &QTimer::timeout, this, &Client::readSourceSettings);
-    for (EditedPage *page : { &m_audio, &m_playerPage }) {
+    for (EditedPage *page : { &m_audio, &m_playerPage, &m_libraryPage }) {
         page->timer.setSingleShot(true);
         page->timer.setTimerType(Qt::PreciseTimer);
         connect(&page->timer, &QTimer::timeout, this, [this, page]() { readPage(*page); });
@@ -74,11 +74,16 @@ Client::Client(QNetworkAccessManager *nam, const QString &host, int port, QObjec
     connect(&m_positionTimer, &QTimer::timeout, this, &Client::positionChanged);
     connect(&m_upgradeTimer, &QTimer::timeout, this, &Client::checkUpgrade);
     // canStartUpgrade follows everything it is made of; start, stop and the
-    // polling switches call updateCanStartUpgrade themselves.
-    connect(this, &Client::availabilityChanged, this, &Client::updateCanStartUpgrade);
-    connect(this, &Client::syncStatusChanged, this, &Client::updateCanStartUpgrade);
-    connect(this, &Client::upgradeChanged, this, &Client::updateCanStartUpgrade);
-    connect(this, &Client::upgradeStartChanged, this, &Client::updateCanStartUpgrade);
+    // polling switches call updateCanFlags themselves.
+    connect(this, &Client::availabilityChanged, this, &Client::updateCanFlags);
+    connect(this, &Client::syncStatusChanged, this, &Client::updateCanFlags);
+    connect(this, &Client::upgradeChanged, this, &Client::updateCanFlags);
+    connect(this, &Client::upgradeStartChanged, this, &Client::updateCanFlags);
+    m_restartTimer.setSingleShot(true);
+    connect(&m_restartTimer, &QTimer::timeout, this, [this]() {
+        if (m_availability == Restarting)
+            setAvailability(Offline);
+    });
 }
 
 // Without stop(): its signals would reach slots of a subclass that is gone.
@@ -138,7 +143,7 @@ void Client::start()
         m_upgradeTimer.start(m_timing.upgradeCheckIntervalMs);
     }
     watchSyncStatus();
-    updateCanStartUpgrade();
+    updateCanFlags();
 }
 
 void Client::setStatusPolling(bool polling)
@@ -146,7 +151,7 @@ void Client::setStatusPolling(bool polling)
     if (m_statusPolling == polling)
         return;
     m_statusPolling = polling;
-    updateCanStartUpgrade();
+    updateCanFlags();
     if (!m_running)
         return;
     if (polling) {
@@ -177,7 +182,12 @@ void Client::stop()
 {
     cancelUpgradeStart();
     m_running = false;
-    updateCanStartUpgrade();
+    updateCanFlags();
+    ++m_restartGeneration;
+    setRestartAsked(false);
+    m_restartTimer.stop();
+    if (m_availability == Restarting)
+        setAvailability(Offline);
     m_pollTimer.stop();
     m_positionTimer.stop();
     m_upgradeTimer.stop();
@@ -199,7 +209,7 @@ void Client::stop()
         m_sourceChange = SourceChange();
         setSourcesBusy(false);
     }
-    for (EditedPage *page : { &m_audio, &m_playerPage }) {
+    for (EditedPage *page : { &m_audio, &m_playerPage, &m_libraryPage }) {
         cancelRead(page->timer, page->reply);
         const bool dropped = page->change.reading || !page->waiting.isEmpty();
         page->waiting.clear();
@@ -1858,7 +1868,10 @@ void Client::schedulePoll(int delayMs)
 {
     if (!m_running)
         return;
-    const int wait = qMax(delayMs, msUntilAllowed(QStringLiteral("/Status")));
+    int wait = qMax(delayMs, msUntilAllowed(QStringLiteral("/Status")));
+    // It still answers right after a restart was sent.
+    if (m_restartTimer.isActive())
+        wait = qMax(wait, m_timing.restartQuietMs - int(m_restartSentAt.elapsed()));
     m_pollTimer.start(wait);
 }
 
@@ -1891,8 +1904,9 @@ void Client::pollStatus()
 void Client::onStatusReply(QNetworkReply *reply)
 {
     reply->deleteLater();
-    if (m_statusReply == reply)
-        m_statusReply = nullptr;
+    if (reply != m_statusReply)
+        return;   // cancelled
+    m_statusReply = nullptr;
     // While the player updates, /SyncStatus decides (probeSyncStatus). A poll
     // aborted by setStatusPolling(false) says nothing about the player.
     if (!m_running || !m_statusPolling || m_availability == Updating)
@@ -2010,8 +2024,9 @@ void Client::watchSyncStatus()
     }
     QUrlQuery query;
     int deadline = m_timing.commandTimeoutMs;
-    // No long poll across a firmware update's restart.
-    if (m_sync.ok && !m_sync.etag.isEmpty() && m_availability != Updating) {
+    // No long poll across a restart.
+    if (m_sync.ok && !m_sync.etag.isEmpty() && m_availability != Updating
+            && m_availability != Restarting) {
         query.addQueryItem(QStringLiteral("timeout"), QString::number(m_timing.syncPollTimeoutSecs));
         query.addQueryItem(QStringLiteral("etag"), m_sync.etag);
         deadline = m_timing.syncPollTimeoutSecs * 1000 + m_timing.deadlineGraceMs;
@@ -2170,7 +2185,7 @@ void Client::setUpgradeChecks(bool checks)
     if (m_upgradeChecks == checks)
         return;
     m_upgradeChecks = checks;
-    updateCanStartUpgrade();
+    updateCanFlags();
     if (!checks)
         cancelUpgradeStart();
     checkUpgrade();
@@ -2189,7 +2204,8 @@ void Client::checkUpgrade()
 
 // Asks; never starts anything. No answer, or not one, keeps what was known.
 // After stop() the handler still runs, with no answer.
-void Client::fetchUpgradeCheck(const std::function<void(const UpgradeCheck &)> &done)
+void Client::fetchUpgradeCheck(const std::function<void(const UpgradeCheck &)> &done,
+                               int timeoutMs)
 {
     m_upgradeChecking = true;
     fetch(QStringLiteral("/upgrade"), QStringLiteral("upgrade=check"), [this, done](const QByteArray &body) {
@@ -2201,7 +2217,7 @@ void Client::fetchUpgradeCheck(const std::function<void(const UpgradeCheck &)> &
         const UpgradeCheck check = parseUpgradeCheck(body);
         takeUpgradeCheck(check);
         done(check);
-    }, m_timing.upgradeTimeoutMs);
+    }, timeoutMs > 0 ? timeoutMs : m_timing.upgradeTimeoutMs);
 }
 
 void Client::takeUpgradeCheck(const UpgradeCheck &check)
@@ -2221,7 +2237,8 @@ void Client::takeUpgradeCheck(const UpgradeCheck &check)
 
 bool Client::upgradeStartAllowed() const
 {
-    return m_running && m_statusPolling && m_upgradeChecks && online() && !m_sync.fixedSecondary
+    return m_running && m_statusPolling && m_upgradeChecks && online() && !m_restartAsked
+            && !m_sync.fixedSecondary
             && !m_upgradeStarted;
 }
 
@@ -2261,8 +2278,8 @@ void Client::sendUpgradeStart()
     m_upgradeSentAt.start();
     setUpgradePhase(UpgradeStarting);
     // Its answer is not used: the player is followed through /SyncStatus.
-    new OneShotGet(m_host, m_port, QByteArrayLiteral("/upgrade?upgrade=this"),
-                   m_timing.upgradeTimeoutMs, this);
+    new OneShotRequest(m_host, m_port, QByteArrayLiteral("/upgrade?upgrade=this"), QByteArray(),
+                       m_timing.upgradeTimeoutMs, this);
     enterUpdating(false);
 }
 
@@ -2286,6 +2303,73 @@ void Client::restoreUpgradeStart(const QString &firmwareAtStart)
     setUpgradePhase(UpgradeUnfinished);
 }
 
+void Client::setRestartAsked(bool asked)
+{
+    if (m_restartAsked == asked)
+        return;
+    m_restartAsked = asked;
+    updateCanFlags();
+}
+
+void Client::restart()
+{
+    const QString path = QStringLiteral("/reboot");
+    if (!canRestart()) {
+        emit commandFailed(path, QStringLiteral("offline, or another request runs"));
+        return;
+    }
+    // stop() ends what runs here: an answer after it does not count.
+    const int generation = ++m_restartGeneration;
+    setRestartAsked(true);
+    // An update started elsewhere can still be downloading, with the player online.
+    // Without an answer the restart is sent.
+    fetchUpgradeCheck([this, generation, path](const UpgradeCheck &check) {
+        if (generation != m_restartGeneration)
+            return;
+        if (!m_statusPolling) {   // another player was chosen
+            setRestartAsked(false);
+            return;
+        }
+        if (!online() || (check.ok && check.inProgress)) {
+            setRestartAsked(false);
+            if (check.ok && check.inProgress) {
+                enterUpdating();
+                emit restartRefused();
+            } else {
+                emit commandFailed(path, QStringLiteral("offline"));
+            }
+            return;
+        }
+        auto *request = new OneShotRequest(m_host, m_webPort, path.toLatin1(),
+                                           QByteArrayLiteral("yes=1"), m_timing.commandTimeoutMs,
+                                           this);
+        connect(request, &OneShotRequest::answered, this,
+                [this, generation](bool written, int status) {
+            if (generation == m_restartGeneration)
+                onRestartAnswer(written, status);
+        });
+    }, m_timing.commandTimeoutMs);
+}
+
+void Client::onRestartAnswer(bool written, int status)
+{
+    // Without an answer it may well restart.
+    if (!written || (status != 0 && status != 200)) {
+        setRestartAsked(false);
+        emit commandFailed(QStringLiteral("/reboot"), failure(status, QString()));
+        return;
+    }
+    // What the player still answers, and a poll it holds while it goes away, say
+    // nothing about its return.
+    cancelRead(m_pollTimer, m_statusReply);
+    if (m_syncWatchReply)
+        m_syncWatchReply->abort();
+    m_restartTimer.start(m_timing.restartBoundMs);
+    m_restartSentAt.start();
+    failed(Offline);
+    setRestartAsked(false);
+}
+
 void Client::noteUpgradeEvidence(UpgradePhase phase)
 {
     if (!m_upgradeStarted)
@@ -2294,13 +2378,19 @@ void Client::noteUpgradeEvidence(UpgradePhase phase)
     setUpgradePhase(phase);
 }
 
-void Client::updateCanStartUpgrade()
+void Client::updateCanFlags()
 {
-    const bool can = upgradeStartAllowed() && upgradeAvailable() && m_upgradePhase != UpgradeChecking;
-    if (can == m_canStartUpgrade)
-        return;
-    m_canStartUpgrade = can;
-    emit canStartUpgradeChanged();
+    const bool idle = m_upgradePhase != UpgradeChecking;
+    const bool canStart = upgradeStartAllowed() && upgradeAvailable() && idle;
+    const bool canRestart = m_running && m_statusPolling && online() && !m_restartAsked && idle;
+    const bool startChanged = canStart != m_canStartUpgrade;
+    const bool restartChanged = canRestart != m_canRestart;
+    m_canStartUpgrade = canStart;
+    m_canRestart = canRestart;
+    if (startChanged)
+        emit canStartUpgradeChanged();
+    if (restartChanged)
+        emit canRestartChanged();
 }
 
 void Client::setUpgradePhase(UpgradePhase phase)
@@ -2337,6 +2427,13 @@ void Client::failed(Availability availability)
 
 void Client::setAvailability(Availability availability)
 {
+    // An answer from before it went away does not end a restart.
+    if (availability == Online && m_restartTimer.isActive()
+            && m_restartSentAt.hasExpired(m_timing.restartQuietMs - 1))
+        m_restartTimer.stop();
+    // A player that starts can answer before it is one again.
+    if (m_restartTimer.isActive() && (availability == Offline || availability == NotAPlayer))
+        availability = Restarting;
     if (m_availability == availability)
         return;
     m_availability = availability;

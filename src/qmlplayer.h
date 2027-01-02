@@ -39,6 +39,9 @@ class QmlPlayer : public BluOS::Client
     Q_PROPERTY(QVariantMap audioSettings READ qmlAudioSettings NOTIFY qmlAudioSettingsChanged)
     // Those of the player itself (spec 014), in the same form.
     Q_PROPERTY(QVariantMap playerSettings READ qmlPlayerSettings NOTIFY qmlPlayerSettingsChanged)
+    // Those of its music library (spec 015), in the same form.
+    Q_PROPERTY(QVariantMap librarySettings READ qmlLibrarySettings
+               NOTIFY qmlLibrarySettingsChanged)
 
 public:
     QmlPlayer(QNetworkAccessManager *nam, const QString &host, int port, QObject *parent);
@@ -52,6 +55,7 @@ public:
     QVariantMap qmlSourceSettings() const { return m_qmlSourceSettings; }
     QVariantMap qmlAudioSettings() const { return m_qmlAudioSettings; }
     QVariantMap qmlPlayerSettings() const { return m_qmlPlayerSettings; }
+    QVariantMap qmlLibrarySettings() const { return m_qmlLibrarySettings; }
 
     // setSourceSetting for a setting that is on or off.
     Q_INVOKABLE void switchSourceSetting(const QString &id, const QString &key, bool on);
@@ -62,6 +66,8 @@ public:
     Q_INVOKABLE void pressAudioButton(const QString &key);
     // setPlayerSetting for one that is on or off.
     Q_INVOKABLE void switchPlayerSetting(const QString &key, bool on);
+    // setLibrarySetting for one that is on or off.
+    Q_INVOKABLE void switchLibrarySetting(const QString &key, bool on);
 
 signals:
     // moc in Qt 5.6 needs a NOTIFY signal of this class (evidence.md).
@@ -73,6 +79,7 @@ signals:
     void qmlSourceSettingsChanged();
     void qmlAudioSettingsChanged();
     void qmlPlayerSettingsChanged();
+    void qmlLibrarySettingsChanged();
 
 private:
     void updatePresets();
@@ -83,6 +90,7 @@ private:
     void updateSourceSettings();
     void updateAudioSettings();
     void updatePlayerSettings();
+    void updateLibrarySettings();
     QVariantMap settingsMap(const QList<BluOS::Setting> &settings) const;
 
     QVariantList m_qmlPresets;
@@ -93,6 +101,7 @@ private:
     QVariantMap m_qmlSourceSettings;
     QVariantMap m_qmlAudioSettings;
     QVariantMap m_qmlPlayerSettings;
+    QVariantMap m_qmlLibrarySettings;
 };
 
 class QmlPlayerModel : public BluOS::PlayerModel

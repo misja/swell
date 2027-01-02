@@ -59,6 +59,9 @@ private slots:
     void playerPageOffline();
     void playerPageOfAnotherPlayer();
     void playerPageOpenedDuringAChange();
+    void libraryPageSets();
+    void libraryPageShowsWhatThereIs();
+    void settingsPageRestarts();
     void inputIconPagePicks();
     void inputsPageSwitches();
     void pagesOfASecondary_data();
@@ -470,6 +473,17 @@ static QByteArray playerSettings(const QHash<QByteArray, QByteArray> &values)
             + values.value("lcd-volumedisplay", "OFF") + "\"/></menuGroup></settings>";
 }
 
+// The library's page as the player describes it (spec 015), shortened.
+static QByteArray librarySettings(const QHash<QByteArray, QByteArray> &values)
+{
+    return "<settings><menuGroup id=\"library\">"
+           "<setting name=\"resizeall\" displayName=\"Artwork\" url=\"/setting\" class=\"boolean\""
+           " explanation=\"Text\" value=\"" + values.value("resizeall", "ON") + "\"/>"
+           "<setting name=\"server\" displayName=\"Server\" url=\"/setting\" class=\"boolean\""
+           " explanation=\"Text\" value=\"" + values.value("server", "OFF") + "\"/>"
+           "</menuGroup></settings>";
+}
+
 // A page opened on a player, with a page stack that keeps what is pushed
 // instead of showing it.
 class InputPageCase
@@ -487,6 +501,8 @@ public:
                 return audioPage.isEmpty() ? audioSettings(audio) : audioPage;
             if (query.queryItemValue(QStringLiteral("id")) == QLatin1String("player"))
                 return playerPage.isEmpty() ? playerSettings(own) : playerPage;
+            if (query.queryItemValue(QStringLiteral("id")) == QLatin1String("library"))
+                return libraryPage.isEmpty() ? librarySettings(own) : libraryPage;
             if (query.queryItemValue(QStringLiteral("id")) == QLatin1String("capture-x"))
                 return inputSettings(lowLatency, latency);
             return QByteArray("<settings><menuGroup id=\"capture\"><menuGroup id=\"capture-x\""
@@ -568,6 +584,7 @@ public:
     QByteArray audioPage;                  // instead of the page with these
     QHash<QByteArray, QByteArray> own;     // the same two for the player's own page
     QByteArray playerPage;
+    QByteArray libraryPage;
     Swell::QmlPlayer client;
     QQmlPropertyMap players;
     QQmlContext context;
@@ -1274,6 +1291,104 @@ void TstQmlRuntime::audioPageOpenedDuringAChange()
     const int reads = c.player.requests(settings).size();
     QTRY_VERIFY(!c.client.audioBusy());
     QTRY_COMPARE(c.player.requests(settings).size(), reads + 2);   // the result, and the page
+}
+
+void TstQmlRuntime::libraryPageSets()
+{
+    InputPageCase c(m_engine, "LibraryPage.qml");
+    QVERIFY2(c.page, qPrintable(c.error));
+    c.player.serve(QStringLiteral("/cp/Shares"), "<shares/>");
+    QTRY_VERIFY(c.client.online());
+    c.show(true);
+    QQuickItem *page = qobject_cast<QQuickItem *>(c.page.data());
+    QTRY_VERIFY(findItem(page, "text", QStringLiteral("Server")));
+    QTRY_VERIFY(c.client.sharesRead());
+    QQuickItem *server = findItem(page, "text", QStringLiteral("Server"));
+    QQuickItem *artwork = findItem(page, "text", QStringLiteral("Artwork"));
+    QQuickItem *header = findItem(page, "text", QStringLiteral("Settings"));
+    QVERIFY(artwork && header && header->isVisible());
+    QCOMPARE(server->property("description").toString(), QStringLiteral("Text"));
+    QVERIFY(artwork->property("checked").toBool() && !server->property("checked").toBool());
+
+    // It shows the choice before the player has it, and stays usable.
+    QSignalSpy failed(&c.client, &Client::commandFailed);
+    c.player.delay(QStringLiteral("/setting"), 100);
+    QVERIFY(tap(server));
+    QVERIFY(server->property("checked").toBool() && server->property("enabled").toBool());
+    c.own = { { "server", "ON" } };
+    QTRY_VERIFY(!c.client.libraryBusy());
+    QCOMPARE(c.posts(), QList<QByteArray> { "server=ON" });
+    QVERIFY(server->property("checked").toBool());
+    QCOMPARE(failed.size(), 0);
+
+    // One the player does not carry out (invented): back to what it has.
+    QVERIFY(tap(artwork));
+    QVERIFY(!artwork->property("checked").toBool());
+    QTRY_COMPARE(failed.size(), 1);
+    QVERIFY(artwork->property("checked").toBool());
+
+    c.player.close();
+    QTRY_VERIFY(!c.client.online());
+    QVERIFY(server->property("checked").toBool());   // still shown
+    QVERIFY(!server->property("enabled").toBool());
+}
+
+void TstQmlRuntime::libraryPageShowsWhatThereIs()
+{
+    // Invented: a player with neither.
+    InputPageCase c(m_engine, "LibraryPage.qml");
+    QVERIFY2(c.page, qPrintable(c.error));
+    c.libraryPage = "<settings><menuGroup id=\"library\"/></settings>";
+    QTRY_VERIFY(c.client.online());
+    c.show(true);
+    QTRY_COMPARE(c.client.libraryState(), Client::SourcesRead);
+    QQuickItem *page = qobject_cast<QQuickItem *>(c.page.data());
+    QVERIFY(!findItem(page, "text", QStringLiteral("Settings"))->isVisible());
+    QVERIFY(!findItem(page, "text", QStringLiteral("Server")));
+}
+
+void TstQmlRuntime::settingsPageRestarts()
+{
+    InputPageCase c(m_engine, "PlayerSettingsPage.qml");
+    QVERIFY2(c.page, qPrintable(c.error));
+    Client::Timing timing;
+    timing.restartQuietMs = 500;
+    c.client.setTiming(timing);
+    c.client.setWebPort(c.player.port());
+    c.player.handlePost(QStringLiteral("/reboot"), [](const QUrlQuery &, const QByteArray &) {
+        return qMakePair(200, QByteArray());
+    });
+    QQuickItem *page = qobject_cast<QQuickItem *>(c.page.data());
+    QQuickItem *menu = findItem(page, "text", QStringLiteral("Restart player"));
+    QVERIFY(menu);
+    QQuickItem *pulley = menu->parentItem();
+    while (pulley && !pulley->inherits("QQuickFlickable")
+           && !pulley->property("quickSelect").isValid())
+        pulley = pulley->parentItem();
+    QVERIFY(pulley && pulley->property("quickSelect").isValid());
+    QTRY_VERIFY(c.client.online());
+    c.show(true);
+    QVERIFY(pulley->property("visible").toBool());
+
+    QVERIFY(QMetaObject::invokeMethod(menu, "clicked"));
+    QScopedPointer<QObject> dialog(c.stack->property("top").value<QObject *>());
+    QVERIFY(dialog);
+    QVERIFY(dialog->property("canAccept").toBool());
+    QVERIFY(QMetaObject::invokeMethod(dialog.data(), "accepted"));
+    QVERIFY(!dialog->property("canAccept").toBool());
+    QVERIFY(!pulley->property("visible").toBool());
+    QTRY_COMPARE(c.client.availability(), Client::Restarting);
+    QCOMPARE(c.posts("/reboot"), QList<QByteArray> { "yes=1" });
+    QVERIFY(findItem(page, "description", QStringLiteral("Restarting")));
+    QTRY_VERIFY(c.client.online());
+    QVERIFY(!findItem(page, "description", QStringLiteral("Restarting")));
+    QVERIFY(pulley->property("visible").toBool());
+
+    // Not for a secondary, nor from a dialog that was open.
+    QVERIFY(dialog->property("canAccept").toBool());
+    c.becomeSecondary();
+    QTRY_VERIFY(!pulley->property("visible").toBool());
+    QVERIFY(!dialog->property("canAccept").toBool());
 }
 
 void TstQmlRuntime::playerPageSets()

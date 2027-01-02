@@ -100,16 +100,10 @@ Page {
                 onPicked: page.player.setPlayerSetting("ledbrightness", value)
             }
 
-            TextSwitch {
-                // Not visible, which is false while the page is covered too.
-                readonly property bool _present: page._shown("lcd-volumedisplay")
-
-                visible: _present
+            SettingSwitch {
+                setting: page._shown("lcd-volumedisplay") ? page._settings["lcd-volumedisplay"]
+                                                          : null
                 enabled: page._enabled("lcd-volumedisplay")
-                text: _present ? page._settings["lcd-volumedisplay"].label : ""
-                description: _present ? page._settings["lcd-volumedisplay"].explanation : ""
-                checked: _present && page._settings["lcd-volumedisplay"].value
-                automaticCheck: false   // follows the player
                 onClicked: page.player.switchPlayerSetting("lcd-volumedisplay", !checked)
             }
         }

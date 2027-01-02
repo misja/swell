@@ -157,16 +157,9 @@ Page {
             Repeater {
                 model: ["lowLatency", "isMqaSource", "groupCompress"]
 
-                TextSwitch {
-                    // Not visible, which is false while the page is covered too.
-                    readonly property bool _present: page._shown(modelData)
-
-                    visible: _present
+                SettingSwitch {
+                    setting: page._shown(modelData) ? page._settings[modelData] : null
                     enabled: page._enabled(modelData)
-                    text: _present ? page._settings[modelData].label : ""
-                    description: _present ? page._settings[modelData].explanation : ""
-                    checked: _present && page._settings[modelData].value
-                    automaticCheck: false   // follows the player
                     onClicked: page.player.switchSourceSetting(page.inputId, modelData, !checked)
                 }
             }
